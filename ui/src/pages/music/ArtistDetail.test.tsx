@@ -512,3 +512,38 @@ describe('ArtistDetailPage (in-detail Add Release)', () => {
     expect(await screen.findByTestId('artist-detail-status')).toHaveTextContent('album already exists')
   })
 })
+
+describe('ArtistDetailPage cinematic hero (issue #152)', () => {
+  it('renders the hero poster art when the artist has a cover (issue #152)', async () => {
+    vi.mocked(client.getArtist).mockResolvedValue(
+      artist(7, { Name: 'Radiohead', PosterURL: 'http://example.com/cover.jpg' }),
+    )
+    renderDetail()
+    await screen.findByTestId('artist-detail')
+    // The CAA cover goes straight into <img src> (same contract as the
+    // #150 list pages); the poster box takes the page-specific testid.
+    expect(screen.getByTestId('artist-detail-poster').querySelector('img')).toHaveAttribute(
+      'src',
+      'http://example.com/cover.jpg',
+    )
+    // BackdropURL is always "" for music (L4 cover only) — the real state:
+    // the backdrop stays the themed gradient (no backdrop <img> in the box).
+    const hero = screen.getByTestId('artist-detail-banner')
+    expect(hero.querySelector('.detail-hero-backdrop img')).toBeNull()
+  })
+
+  it('renders the monitoring state as the hero status pill (issue #152)', async () => {
+    renderDetail()
+    await screen.findByTestId('artist-detail')
+    expect(screen.getByTestId('artist-detail-status-pill')).toHaveTextContent('Monitored')
+  })
+
+  it('shows the Unmonitored pill for unmonitored artists (issue #152)', async () => {
+    vi.mocked(client.getArtist).mockResolvedValue(
+      artist(7, { Name: 'Bare', Monitored: false }),
+    )
+    renderDetail()
+    await screen.findByTestId('artist-detail')
+    expect(screen.getByTestId('artist-detail-status-pill')).toHaveTextContent('Unmonitored')
+  })
+})

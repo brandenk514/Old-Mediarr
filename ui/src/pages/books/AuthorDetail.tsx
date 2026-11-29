@@ -25,6 +25,7 @@ import {
   TbButton,
   TbLink,
 } from '../../components/ui'
+import { Badge as PillBadge } from '../../components/primitives/badge'
 import { resolveEditionFormat } from '../add/BookAdd'
 import { DetailShell } from '../detail/DetailShell'
 
@@ -221,6 +222,18 @@ export function AuthorDetailPage() {
       headingTestId="author-detail-name"
       heroTestId="author-detail-header"
       posterTestId="author-detail-poster"
+      posterUrl={author?.PosterURL || null}
+      backdropUrl={author?.BackdropURL || null}
+      statusPill={
+        author ? (
+          <PillBadge
+            tone={author.Monitored ? 'success' : 'neutral'}
+            testId="author-detail-status-pill"
+          >
+            {author.Monitored ? 'Monitored' : 'Unmonitored'}
+          </PillBadge>
+        ) : null
+      }
       titleExtras={
         author ? (
           <MonitoredToggle

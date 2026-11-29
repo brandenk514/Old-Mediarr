@@ -24,6 +24,7 @@ import {
   relTime,
 } from '../../components/music'
 import { Modal, TbButton, TbLink } from '../../components/ui'
+import { Badge as PillBadge } from '../../components/primitives/badge'
 import { DetailShell } from '../detail/DetailShell'
 
 // ArtistDetailPage is the Lidarr L1 artist detail rendered through the
@@ -430,6 +431,19 @@ export function ArtistDetailPage() {
       heading={artist?.Name}
       headingTestId="artist-detail-name"
       heroTestId="artist-detail-banner"
+      posterTestId="artist-detail-poster"
+      posterUrl={artist?.PosterURL || null}
+      backdropUrl={artist?.BackdropURL || null}
+      statusPill={
+        artist ? (
+          <PillBadge
+            tone={artist.Monitored ? 'success' : 'neutral'}
+            testId="artist-detail-status-pill"
+          >
+            {artist.Monitored ? 'Monitored' : 'Unmonitored'}
+          </PillBadge>
+        ) : null
+      }
       nav={
         artist
           ? {

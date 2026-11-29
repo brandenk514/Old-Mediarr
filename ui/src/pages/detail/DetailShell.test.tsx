@@ -552,7 +552,9 @@ describe('DetailShell across the four detail routes', () => {
     // same; only the testid differs per kind).
     expect(screen.getByTestId('artist-detail-name')).toHaveTextContent('Radiohead')
     expect(screen.getByTestId('detail-hero-kind')).toHaveTextContent('Artist')
-    expect(screen.getByTestId('detail-hero-poster')).toHaveTextContent('R')
+    // The music page pins the shell poster box to its page-specific testid
+    // (issue #152: the hero poster now overlaps the backdrop art).
+    expect(screen.getByTestId('artist-detail-poster')).toHaveTextContent('R')
     expect(hero).toContainElement(screen.getByTestId('artist-detail-meta'))
     expect(hero).toContainElement(screen.getByTestId('artist-detail-rating'))
     expect(hero).toContainElement(screen.getByTestId('pill-path'))
