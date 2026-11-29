@@ -51,10 +51,51 @@ test('queue page loads the live queue (route exists pre-P3)', async ({ page }) =
   await page.goto('/activity/queue')
   await signIn(page)
   await expect(page).toHaveURL(/\/activity\/queue$/)
-  await expect(page.getByTestId('queue-title')).toBeVisible()
+  // #153: the unified Activity surface — /activity/queue lands on the Queue tab.
+  await expect(page.getByTestId('activity-page-title')).toBeVisible()
+  await expect(page.getByTestId('activity-tab-queue')).toHaveAttribute('aria-selected', 'true')
   const which = await race(page, 'queue-count', 'queue-empty', 'queue-error')
   expect(['loaded', 'empty', 'error']).toContain(which)
   if (which === 'loaded') await expect(page.getByTestId('queue-count')).toBeVisible()
+})
+
+test('activity tabs are one surface and sync with their routes', async ({ page }) => {
+  await page.goto('/activity/queue')
+  await signIn(page)
+  await expect(page).toHaveURL(/\/activity\/queue$/)
+  // The three tabs of the one Activity page are all present on any tab's route.
+  await expect(page.getByTestId('activity-tabs')).toBeVisible()
+  await expect(page.getByTestId('activity-tab-queue')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('activity-tab-history')).toHaveAttribute('aria-selected', 'false')
+  await expect(page.getByTestId('activity-tab-blocklist')).toHaveAttribute('aria-selected', 'false')
+  // Clicking the History tab navigates to its route and selects it.
+  await page.getByTestId('activity-tab-history').click()
+  await expect(page).toHaveURL(/\/activity\/history$/)
+  await expect(page.getByTestId('activity-tab-history')).toHaveAttribute('aria-selected', 'true')
+  // …and the Blocklist tab the same way.
+  await page.getByTestId('activity-tab-blocklist').click()
+  await expect(page).toHaveURL(/\/activity\/blocklist$/)
+  await expect(page.getByTestId('activity-tab-blocklist')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('each tab exposes its filter chips and sort control', async ({ page }) => {
+  await page.goto('/activity/queue')
+  await signIn(page)
+  // Queue tab: the existing kind/state chips + the new sort + pager controls.
+  await expect(page.getByTestId('queue-kind-all')).toBeVisible()
+  await expect(page.getByTestId('queue-state-all')).toBeVisible()
+  await expect(page.getByTestId('activity-sort-queue')).toBeVisible()
+  await expect(page.getByTestId('activity-pager-queue')).toBeVisible()
+  // History tab: event filter chips + sort control.
+  await page.getByTestId('activity-tab-history').click()
+  await expect(page).toHaveURL(/\/activity\/history$/)
+  await expect(page.getByTestId('history-filter-all')).toBeVisible()
+  await expect(page.getByTestId('activity-sort-history')).toBeVisible()
+  // Blocklist tab: kind filter chips + sort control.
+  await page.getByTestId('activity-tab-blocklist').click()
+  await expect(page).toHaveURL(/\/activity\/blocklist$/)
+  await expect(page.getByTestId('blocklist-filter-all')).toBeVisible()
+  await expect(page.getByTestId('activity-sort-blocklist')).toBeVisible()
 })
 
 test('blocklist page renders and settles (empty on P3, error on pre-P3)', async ({ page }) => {
@@ -62,6 +103,8 @@ test('blocklist page renders and settles (empty on P3, error on pre-P3)', async 
   await signIn(page)
   await expect(page).toHaveURL(/\/activity\/blocklist$/)
   await expect(page.getByTestId('blocklist')).toBeVisible()
+  // #153: /activity/blocklist lands on the Blocklist tab of the one surface.
+  await expect(page.getByTestId('activity-tab-blocklist')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('blocklist-kind')).toBeVisible()
   const live = await endpointLive(page, '/api/v1/blocklist')
   const which = await race(page, 'blocklist-table', 'blocklist-empty', 'blocklist-error')
@@ -75,6 +118,8 @@ test('history page renders and settles (feed on P3, error on pre-P3)', async ({ 
   await signIn(page)
   await expect(page).toHaveURL(/\/activity\/history$/)
   await expect(page.getByTestId('history')).toBeVisible()
+  // #153: /activity/history lands on the History tab of the one surface.
+  await expect(page.getByTestId('activity-tab-history')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('history-event')).toBeVisible()
   const live = await endpointLive(page, '/api/v1/history')
   const which = await race(page, 'history-feed', 'history-empty', 'history-error')
