@@ -394,6 +394,59 @@ describe('DetailShell (shared chrome)', () => {
     expect(screen.getByTestId('detail-hero-poster')).toHaveTextContent('D')
     expect(container.querySelector('img')).toBeNull()
   })
+
+  it('renders the backdrop image and scrim when a backdrop URL is provided', () => {
+    const { container } = renderShell({ backdropUrl: 'http://example.com/backdrop.jpg' })
+    const img = container.querySelector('.detail-hero-backdrop img')
+    expect(img).not.toBeNull()
+    expect(img).toHaveAttribute('src', 'http://example.com/backdrop.jpg')
+    expect(container.querySelector('.detail-hero-backdrop-scrim')).toBeInTheDocument()
+  })
+
+  it('keeps the gradient backdrop (no image, no scrim) when no backdrop URL is provided', () => {
+    const { container } = renderShell()
+    // The themed gradient surface is still there — the same box, so the
+    // fallback cannot shift the layout.
+    expect(container.querySelector('.detail-hero-backdrop')).toBeInTheDocument()
+    expect(container.querySelector('.detail-hero-backdrop img')).toBeNull()
+    expect(container.querySelector('.detail-hero-backdrop-scrim')).toBeNull()
+  })
+
+  it('falls back to the gradient backdrop when the image fails to load', () => {
+    const { container } = renderShell({ backdropUrl: 'http://example.com/backdrop.jpg' })
+    const img = container.querySelector('.detail-hero-backdrop img')
+    expect(img).not.toBeNull()
+    act(() => {
+      img!.dispatchEvent(new Event('error'))
+    })
+    expect(container.querySelector('.detail-hero-backdrop img')).toBeNull()
+    expect(container.querySelector('.detail-hero-backdrop-scrim')).toBeNull()
+  })
+
+  it('renders the status pill slot above the title, and omits it when absent', () => {
+    const { unmount } = renderShell({
+      statusPill: <span data-testid="shell-status-pill">downloaded:monitored</span>,
+    })
+    const status = screen.getByTestId('detail-hero-status')
+    expect(status).toContainElement(screen.getByTestId('shell-status-pill'))
+    // The pill sits in the hero, before the title.
+    const title = screen.getByTestId('detail-hero-title')
+    expect(status.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+    expect(screen.queryByTestId('detail-hero-status')).not.toBeInTheDocument()
+  })
+
+  it('renders the info panel slot in the hero body, and omits it when absent', () => {
+    const { unmount } = renderShell({
+      infoPanel: <span data-testid="shell-panel-content">ratings + metadata</span>,
+    })
+    const panel = screen.getByTestId('detail-hero-panel')
+    expect(panel).toContainElement(screen.getByTestId('shell-panel-content'))
+    // The panel is part of the hero (right of the main column).
+    expect(screen.getByTestId('detail-hero').contains(panel)).toBe(true)
+    unmount()
+    expect(screen.queryByTestId('detail-hero-panel')).not.toBeInTheDocument()
+  })
 })
 
 // ---- four-route integration tests ----
