@@ -717,11 +717,76 @@ button.ghost:hover {
   color: var(--dim);
 }
 
-/* Queue view (#43): the dedicated table has five columns (release, media,
-   indexer, state, updated) rather than the four the per-kind lists use. */
+/* Queue view (#43, #153): the Queue tab's table has eight columns
+   (select, kind, release, media, indexer, client, state, updated) rather
+   than the four the per-kind lists use. */
 .queue-table .lt-head,
 .queue-table .lt-row {
-  grid-template-columns: 2fr 1.2fr 0.9fr 0.8fr 0.7fr;
+  grid-template-columns: 1.4rem 5.5rem 2fr 1.2fr 0.9fr 0.8fr 6.5rem 7rem;
+}
+
+/* Blocklist tab (#153): eight columns (release, kind, media, indexer,
+   reason, status, blocked, unblock action). */
+.blocklist-table .lt-head,
+.blocklist-table .lt-row {
+  grid-template-columns: 2fr 5.5rem 1.2fr 0.9fr 1.2fr 6rem 7rem 5.5rem;
+}
+
+/* #153: the Activity tabs' filter chip row (the reference Requests filter
+   chips, translated to the existing token set). */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip {
+  background: transparent;
+  color: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+  margin: 0;
+  cursor: pointer;
+}
+.chip:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* #153: the tab pager footer ("Showing N–M of T" + page-size select +
+   Previous/Next, the reference pager translated). */
+.activity-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+  color: var(--dim);
+  font-size: 0.8rem;
+}
+.activity-pager label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.activity-pager select,
+.activity-select {
+  width: auto;
+  margin-top: 0;
+}
+.activity-pager-nav {
+  display: flex;
+  gap: 0.5rem;
+}
+.activity-pager .ghost {
+  margin: 0;
 }
 
 /* The release cell is a button that expands a row's history. */

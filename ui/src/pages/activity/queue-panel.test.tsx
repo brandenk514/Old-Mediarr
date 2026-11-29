@@ -4,7 +4,14 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, client } from '../../api/client'
 import type { EventFrame, PageQueueItem, QueueViewItem } from '../../api/types'
-import { QueuePage } from './Queue'
+import { QueuePanel } from './queue-panel'
+
+// #153: the queue is the Queue tab of the unified Activity surface. The
+// panel keeps every behavior of the old dedicated page (server-side
+// filter/pagination, live frames, drill-down, grab/remove) and adds the
+// shared tab controls: a kind pill per row, a sort control, the
+// page-size control, and the "No results" empty state with a clear-filters
+// action.
 
 // Capture the callbacks the page wires into connectEvents so a test can push a
 // live queue.updated frame and assert the page re-reads the list.
@@ -45,6 +52,7 @@ function item(
   parentName: string,
   release: string,
   state: QueueViewItem['state'],
+  updatedAt: string = NOW,
 ): QueueViewItem {
   return {
     kind,
@@ -60,7 +68,7 @@ function item(
     quality: '',
     formats: '',
     track_title: '',
-    updated_at: NOW,
+    updated_at: updatedAt,
   }
 }
 
@@ -77,10 +85,10 @@ function samplePage(): PageQueueItem {
   }
 }
 
-function renderPage() {
+function renderPanel() {
   return render(
-    <MemoryRouter>
-      <QueuePage />
+    <MemoryRouter initialEntries={['/activity/queue']}>
+      <QueuePanel />
     </MemoryRouter>,
   )
 }
@@ -98,10 +106,10 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('QueuePage', () => {
+describe('QueuePanel', () => {
   it('loads the full queue from the v1 API and renders one row per job', async () => {
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
-    renderPage()
+    renderPanel()
 
     expect(screen.getByText('Loading queue…')).toBeInTheDocument()
     await waitFor(() =>
@@ -121,22 +129,51 @@ describe('QueuePage', () => {
     expect(screen.getByTestId('live-badge')).toBeInTheDocument()
   })
 
+  it('renders a kind pill per row (the Discover card kind tones)', async () => {
+    vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
+    renderPanel()
+    await waitFor(() => expect(screen.getByTestId('queue-table')).toBeInTheDocument())
+    // KIND_PILL labels: MOVIE / SERIES / MUSIC / BOOK (shared with #151).
+    expect(screen.getByTestId('queue-row-movie-101')).toHaveTextContent('MOVIE')
+    expect(screen.getByTestId('queue-row-tv-201')).toHaveTextContent('SERIES')
+    expect(screen.getByTestId('queue-row-music-301')).toHaveTextContent('MUSIC')
+  })
+
   it('renders an empty state when no jobs match', async () => {
     vi.mocked(client.listQueue).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 } as never)
-    renderPage()
+    renderPanel()
     expect(await screen.findByTestId('queue-empty')).toBeInTheDocument()
+  })
+
+  it('offers a "No results" empty state with a clear-filters action when a filter is active', async () => {
+    const user = userEvent.setup()
+    vi.mocked(client.listQueue).mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 } as never)
+    renderPanel()
+    await waitFor(() => expect(screen.getByTestId('queue-empty')).toBeInTheDocument())
+    // No filters yet: the friendly empty copy, no clear action.
+    expect(screen.queryByTestId('activity-empty-clear-queue')).not.toBeInTheDocument()
+
+    // Activate a state filter → the result is empty because of the filter.
+    await user.click(screen.getByTestId('queue-state-queued'))
+    await waitFor(() => expect(screen.getByTestId('queue-empty')).toHaveTextContent('No results'))
+    const clear = screen.getByTestId('activity-empty-clear-queue')
+    await user.click(clear)
+    // Clearing drops the filter from the next query.
+    await waitFor(() =>
+      expect(client.listQueue).toHaveBeenLastCalledWith(expect.objectContaining({ state: undefined })),
+    )
   })
 
   it('shows an error state with retry on load failure', async () => {
     vi.mocked(client.listQueue).mockRejectedValue(new Error('boom'))
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-error')).toBeInTheDocument())
     expect(screen.getByTestId('queue-error-message')).toHaveTextContent('boom')
   })
 
   it('treats a 401 as an auth-expiry state', async () => {
     vi.mocked(client.listQueue).mockRejectedValue(new ApiError(401, 'authentication expired or invalid'))
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-error')).toBeInTheDocument())
     expect(screen.getByText('Sign in again')).toBeInTheDocument()
   })
@@ -144,7 +181,7 @@ describe('QueuePage', () => {
   it('passes the kind + state + search filters to the API', async () => {
     const user = userEvent.setup()
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-table')).toBeInTheDocument())
 
     // Filter to the tv kind.
@@ -173,6 +210,48 @@ describe('QueuePage', () => {
     )
   })
 
+  it('sorts the page by updated time (the sort control re-orders client-side)', async () => {
+    const user = userEvent.setup()
+    // Newest first: Dune (12:00), then Severance (11:00), then Radiohead (10:00).
+    const page: PageQueueItem = {
+      items: [
+        item('movie', 101, 'Dune', 'Dune.Part.Two.2160p.WEB.x265', 'downloading', '2026-10-11T12:00:00Z'),
+        item('tv', 201, 'Severance', 'Severance.S01E01.1080p', 'queued', '2026-10-11T11:00:00Z'),
+        item('music', 301, 'Radiohead', 'In.Rainbows.1994.flac', 'complete', '2026-10-11T10:00:00Z'),
+      ],
+      total: 3,
+      page: 1,
+      page_size: 25,
+    }
+    vi.mocked(client.listQueue).mockResolvedValue(page as never)
+    renderPanel()
+    await waitFor(() => expect(screen.getByTestId('queue-table')).toBeInTheDocument())
+    // Default: most recent first (the server order, newest).
+    const rows = () => screen.getByTestId('queue-table').querySelectorAll('[data-testid^="queue-row-"]')
+    expect(rows()[0]).toHaveAttribute('data-testid', 'queue-row-movie-101')
+
+    // Flip to oldest → the oldest job leads.
+    await user.selectOptions(screen.getByTestId('activity-sort-queue'), 'oldest')
+    await waitFor(() => expect(rows()[0]).toHaveAttribute('data-testid', 'queue-row-music-301'))
+
+    // Back to most recent.
+    await user.selectOptions(screen.getByTestId('activity-sort-queue'), 'newest')
+    await waitFor(() => expect(rows()[0]).toHaveAttribute('data-testid', 'queue-row-movie-101'))
+  })
+
+  it('re-queries with the chosen page size (the reference page-size control)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
+    renderPanel()
+    await waitFor(() => expect(screen.getByTestId('activity-pager-queue')).toBeInTheDocument())
+    await user.selectOptions(screen.getByTestId('activity-pager-queue-pagesize'), '50')
+    await waitFor(() =>
+      expect(client.listQueue).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, page_size: 50 }),
+      ),
+    )
+  })
+
   it('expands a row and loads its parent history via the API', async () => {
     const user = userEvent.setup()
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
@@ -180,7 +259,7 @@ describe('QueuePage', () => {
       { event: 'added', detail: 'movie added to library', at: NOW },
       { event: 'imported', detail: 'imported to /media/movies/Dune', at: NOW },
     ] as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-expand-movie-101')).toBeInTheDocument())
 
     await user.click(screen.getByTestId('queue-expand-movie-101'))
@@ -197,7 +276,7 @@ describe('QueuePage', () => {
     const user = userEvent.setup()
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
     vi.mocked(client.queueHistory).mockResolvedValue([] as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-expand-movie-101')).toBeInTheDocument())
     await user.click(screen.getByTestId('queue-expand-movie-101'))
     const panel = await screen.findByTestId('queue-history-movie-101')
@@ -213,7 +292,7 @@ describe('QueuePage', () => {
       if (callCount >= 2) p.items = [item('movie', 101, 'Dune', 'Dune.Part.Two.2160p.WEB.x265', 'complete')]
       return p as never
     })
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-row-movie-101')).toBeInTheDocument())
 
     liveOnEvent?.({
@@ -237,7 +316,7 @@ describe('QueuePage', () => {
   it('retries on the refresh button', async () => {
     const user = userEvent.setup()
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-refresh')).toBeInTheDocument())
     await user.click(screen.getByTestId('queue-refresh'))
     await waitFor(() => expect(client.listQueue).toHaveBeenCalledTimes(2))
@@ -247,7 +326,7 @@ describe('QueuePage', () => {
 
   it('renders the download-client column', async () => {
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-table')).toBeInTheDocument())
     expect(screen.getByTestId('queue-client-movie-101')).toHaveTextContent('qBittorrent')
     expect(screen.getByTestId('queue-client-tv-201')).toHaveTextContent('—')
@@ -257,7 +336,7 @@ describe('QueuePage', () => {
     const user = userEvent.setup()
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
     vi.mocked(client.grabQueue).mockResolvedValue({ grabbed: 1 } as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-table')).toBeInTheDocument())
     await user.click(screen.getByTestId('queue-check-movie-101'))
     await user.click(screen.getByTestId('queue-grab'))
@@ -268,7 +347,7 @@ describe('QueuePage', () => {
     const user = userEvent.setup()
     vi.mocked(client.listQueue).mockResolvedValue(samplePage() as never)
     vi.mocked(client.removeQueue).mockResolvedValue({ removed: 1 } as never)
-    renderPage()
+    renderPanel()
     await waitFor(() => expect(screen.getByTestId('queue-table')).toBeInTheDocument())
     await user.click(screen.getByTestId('queue-check-tv-201'))
     await user.click(screen.getByTestId('queue-remove'))
