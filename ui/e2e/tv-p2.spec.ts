@@ -119,11 +119,20 @@ test('series detail: the season-level monitor toggle fans out to every episode',
   // exists for the season-level toggle to operate on (omitted = monitored).
   const token = await apiToken(page)
   const epRes = await page.request.post(`/api/v1/tv/${id}/episodes`, {
-    headers: { Authorization: 'Bearer ' `${token}` },
+    headers: { Authorization: `Bearer ${token}` },
     data: { season: 1, episode: 1, title: 'Pilot' },
   })
-  if (!epRes.ok()) throw new Error(`seed episode failed: ${epRes.status()} ${await epRes.text()}`)
-  const epId = ((await epRes.json()) as { id: number }).id
+  // 409 = already seeded (the dev DB persists across runs).
+  if (!epRes.ok() && epRes.status() !== 409) throw new Error(`seed episode failed: ${epRes.status()} ${await epRes.text()}`)
+  // The create response is an empty body, so resolve the episode id
+  // from the list (the Episode schema's JSON keys are PascalCase).
+  const listRes = await page.request.get(`/api/v1/tv/${id}/episodes`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!listRes.ok()) throw new Error(`list episodes failed: ${listRes.status()}`)
+  const eps = (await listRes.json()) as { ID: number; Season: number; Episode: number }[]
+  const epId = eps.find((e) => e.Season === 1 && e.Episode === 1)?.ID
+  if (!epId) throw new Error('seeded S1E1 not found in the episode list')
   await signIn(page)
   await expect(page).toHaveURL(/\/tv$/)
 
