@@ -510,7 +510,9 @@ describe('DetailShell across the four detail routes', () => {
     expect(screen.getAllByTestId('detail-hero')).toHaveLength(1)
     expect(screen.getByTestId('detail-hero-title')).toHaveTextContent('Breaking Bad')
     expect(screen.getByTestId('detail-hero-kind')).toHaveTextContent('TV')
-    expect(screen.getByTestId('detail-hero-poster')).toHaveTextContent('BB')
+    // The TV page pins the shell poster box to its page-specific testid
+    // (issue #152: the hero poster now overlaps the backdrop art).
+    expect(screen.getByTestId('series-detail-poster')).toHaveTextContent('BB')
     expect(hero).toContainElement(screen.getByTestId('badge-monitored'))
     expect(hero).toContainElement(screen.getByTestId('series-detail-meta'))
     // Seasons stay in the body.
