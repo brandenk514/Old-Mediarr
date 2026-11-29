@@ -98,7 +98,7 @@ test('movie detail: the hero info panel carries the ratings card (issue #152)', 
   // card is omitted by design and asserted as such below.
   const token = await apiToken(page)
   const res = await page.request.post('/api/v1/movies', {
-    headers: { Authorization: 'Bearer ' `${token}` },
+    headers: { Authorization: `Bearer ${token}` },
     data: { title: `E2E Hero Probe ${Date.now()}`, quality_profile: '4K Best Effort' },
   })
   if (!res.ok()) throw new Error(`seed movie failed: ${res.status()} ${await res.text()}`)
