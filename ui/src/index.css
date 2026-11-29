@@ -2215,6 +2215,13 @@ button.danger:hover {
   word-break: break-word;
 }
 
+/* Genre/topic pill row (issue #152): wraps the duotone genre badges. */
+.genre-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .detail-title {
   display: flex;
   align-items: center;

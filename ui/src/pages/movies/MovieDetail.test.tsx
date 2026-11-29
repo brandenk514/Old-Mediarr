@@ -77,11 +77,15 @@ describe('MovieDetailPage', () => {
     // No enrichment yet: em-dashes, never an error.
     expect(screen.getByTestId('field-path')).toHaveTextContent('—')
     expect(screen.getByTestId('field-size')).toHaveTextContent('—')
-    expect(screen.getByTestId('field-studio')).toHaveTextContent('—')
-    expect(screen.getByTestId('field-genres')).toHaveTextContent('—')
-    expect(screen.getByTestId('movie-detail-overview')).toHaveTextContent('—')
-    // No scores section when there are no scores.
-    expect(screen.queryByTestId('movie-detail-scores')).not.toBeInTheDocument()
+    expect(screen.getByTestId('field-collection')).toHaveTextContent('—')
+    // The info panel's ratings row is always rendered for movies; keyless it
+    // is all dashes (e2e-observable on the keyless dev stack, issue #152).
+    expect(screen.getByTestId('movie-detail-scores')).toHaveTextContent('—')
+    expect(screen.getByTestId('detail-hero-panel')).toHaveTextContent('—')
+    // No status yet: no status pill. No overview text: the section is
+    // omitted (issue #152: the placeholder dash line is gone).
+    expect(screen.queryByTestId('detail-hero-status')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('movie-detail-overview')).not.toBeInTheDocument()
   })
 
   it('renders TMDB enrichment: badges, score badges and the field grid', async () => {
@@ -105,21 +109,57 @@ describe('MovieDetailPage', () => {
 
     expect(screen.getByTestId('badge-certification')).toHaveTextContent('PG-13')
     expect(screen.getByTestId('badge-runtime')).toHaveTextContent('157 min')
-    // Only the non-null score renders.
+    // The ratings row shows the real score and dashes for the absent ones.
     const scores = screen.getByTestId('movie-detail-scores')
     expect(scores).toHaveTextContent('TMDB 84%')
-    expect(scores).not.toHaveTextContent('IMDb')
+    expect(scores).toHaveTextContent('IMDb —')
 
     expect(screen.getByTestId('field-path')).toHaveTextContent('Dune (2021)/Dune.mkv')
-    expect(screen.getByTestId('field-status')).toHaveTextContent('downloaded:monitored')
     expect(screen.getByTestId('field-size')).toHaveTextContent('1.0 GiB')
     expect(screen.getByTestId('field-collection')).toHaveTextContent('Dune Saga')
-    expect(screen.getByTestId('field-language')).toHaveTextContent('en')
-    expect(screen.getByTestId('field-studio')).toHaveTextContent('Legendary')
-    expect(screen.getByTestId('field-genres')).toHaveTextContent('Sci-Fi, Drama')
+    // Status moved to the hero status pill (issue #152).
+    expect(screen.getByTestId('detail-hero-status')).toHaveTextContent('downloaded:monitored')
+    // The info panel carries the TMDB metadata rows (issue #152).
+    const panel = screen.getByTestId('detail-hero-panel')
+    expect(panel).toHaveTextContent('157 min')
+    expect(panel).toHaveTextContent('en')
+    expect(panel).toHaveTextContent('Legendary')
+    // Genres render as tone-mapped pills in their own body section.
+    const genres = screen.getByTestId('movie-detail-genres')
+    expect(genres).toHaveTextContent('Sci-Fi')
+    expect(genres).toHaveTextContent('Drama')
     expect(screen.getByTestId('movie-detail-overview')).toHaveTextContent(
       'Fremens rise in the desert.',
     )
+  })
+
+  it('renders poster and backdrop art when the API serves URLs (issue #152)', async () => {
+    vi.mocked(client.getMovie).mockResolvedValue(
+      baseMovie({
+        PosterURL: 'http://example.com/poster.jpg',
+        BackdropURL: 'http://example.com/backdrop.jpg',
+      }),
+    )
+    renderDetail()
+    await screen.findByTestId('movie-detail')
+    const hero = screen.getByTestId('movie-detail-header')
+    expect(hero.querySelector('.detail-hero-backdrop img')).toHaveAttribute(
+      'src',
+      'http://example.com/backdrop.jpg',
+    )
+    expect(screen.getByTestId('movie-detail-poster').querySelector('img')).toHaveAttribute(
+      'src',
+      'http://example.com/poster.jpg',
+    )
+  })
+
+  it('keeps the initials poster and gradient backdrop when no art is served', async () => {
+    vi.mocked(client.getMovie).mockResolvedValue(baseMovie())
+    renderDetail()
+    await screen.findByTestId('movie-detail')
+    const hero = screen.getByTestId('movie-detail-header')
+    expect(screen.getByTestId('movie-detail-poster')).toHaveTextContent('D')
+    expect(hero.querySelector('.detail-hero-backdrop img')).toBeNull()
   })
 
   it('shows the files table with media-info columns', async () => {
@@ -207,6 +247,7 @@ describe('MovieDetailPage', () => {
   })
 
   it('renders cast, crew and alternative titles when present', async () => {
+    const user = userEvent.setup()
     vi.mocked(client.getMovie).mockResolvedValue(
       baseMovie({
         Cast: [{ Name: 'Timothée Chalamet', Role: 'Paul Atreides' }],
@@ -218,7 +259,12 @@ describe('MovieDetailPage', () => {
     await screen.findByTestId('movie-detail')
 
     expect(screen.getByTestId('movie-detail-cast')).toHaveTextContent('Timothée Chalamet → Paul Atreides')
-    expect(screen.getByTestId('movie-detail-crew')).toHaveTextContent('Denis Villeneuve → Director')
+    // View Full Crew (issue #152): collapsed, the crew list is hidden.
+    expect(screen.queryByTestId('movie-detail-crew')).not.toBeInTheDocument()
+    await user.click(screen.getByTestId('movie-detail-view-crew'))
+    expect(await screen.findByTestId('movie-detail-crew')).toHaveTextContent(
+      'Denis Villeneuve → Director',
+    )
     expect(screen.getByTestId('movie-detail-titles')).toHaveTextContent('Dune: Part One → Tmdb')
   })
 
@@ -229,6 +275,27 @@ describe('MovieDetailPage', () => {
     expect(screen.queryByTestId('movie-detail-cast')).not.toBeInTheDocument()
     expect(screen.queryByTestId('movie-detail-crew')).not.toBeInTheDocument()
     expect(screen.queryByTestId('movie-detail-titles')).not.toBeInTheDocument()
+    // No credits data at all: the whole section and its toggle are absent.
+    expect(screen.queryByTestId('movie-detail-credits')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('movie-detail-view-crew')).not.toBeInTheDocument()
+  })
+
+  it('truncates the cast grid to six and expands through View Full Crew', async () => {
+    const user = userEvent.setup()
+    const cast = Array.from({ length: 8 }, (_, i) => ({ Name: `Actor ${i}`, Role: `Role ${i}` }))
+    const crew = [
+      { Name: 'Director One', Job: 'Director' },
+      { Name: 'Writer One', Job: 'Writer' },
+    ]
+    vi.mocked(client.getMovie).mockResolvedValue(baseMovie({ Cast: cast, Crew: crew }))
+    renderDetail()
+    await screen.findByTestId('movie-detail-credits')
+    // Collapsed: the top six cast only.
+    expect(screen.getAllByTestId('credit-entry')).toHaveLength(6)
+    await user.click(screen.getByTestId('movie-detail-view-crew'))
+    // Expanded: all cast plus the crew list.
+    expect(await screen.findAllByTestId('credit-entry')).toHaveLength(10)
+    expect(screen.getByTestId('movie-detail-crew')).toHaveTextContent('Director One → Director')
   })
 
   it('shows prev/next navigation by library order', async () => {

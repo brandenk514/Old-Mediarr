@@ -461,9 +461,13 @@ describe('DetailShell across the four detail routes', () => {
     expect(screen.getByTestId('detail-hero-title')).toHaveTextContent('Dune (2021)')
     expect(screen.getByTestId('detail-hero-kind')).toHaveTextContent('Movie')
     expect(screen.getByTestId('movie-detail-poster')).toHaveTextContent('D')
-    // Existing metadata stays inside the shared hero.
-    expect(hero).toContainElement(screen.getByTestId('movie-detail-fields'))
+    // Hero metadata: the info panel and the monitoring toggle live inside
+    // the shared hero; the field grid moved to the body's Details card
+    // (issue #152).
+    expect(hero).toContainElement(screen.getByTestId('detail-hero-panel'))
     expect(hero).toContainElement(screen.getByTestId('movie-mon-7'))
+    const fields = screen.getByTestId('movie-detail-fields')
+    expect(hero.contains(fields)).toBe(false)
     // The existing body sections stay outside the hero.
     const files = screen.getByTestId('movie-detail-files')
     expect(hero.contains(files)).toBe(false)

@@ -4,19 +4,24 @@ import { ApiError, client } from '../../api/client'
 import type { Movie, PageMovie } from '../../api/types'
 import { MonitoredToggle } from '../../components/list'
 import { Badge, BadgeRow, TbButton, TbLink } from '../../components/ui'
+import { Badge as PillBadge } from '../../components/primitives/badge'
+import { genreToneName } from '../../lib/tone-map'
 import { DetailShell } from '../detail/DetailShell'
 
 // MovieDetailPage is the Radarr R1 movie detail rendered through the unified
 // detail shell (issue #120 part A): a single scrolling page — common action
 // row (Add / Refresh & Scan / Search Movie / Interactive Search | Preview
-// Rename / Manage Files / History | Edit / Delete), shared hero (poster
-// placeholder, title + year, kind badge, prev/next nav, badge row, score
-// badges, two-row field grid, overview, monitoring toggle), the conditional
-// Editions section (per-edition monitor toggle), the Files table, and Cast /
-// Crew / Titles. Null fields render em-dashes; a keyless TMDB degrades to
-// em-dashes, never an error. Buttons without a backend are disabled with a
-// "later phase" title (the P7 pattern). The Add action (issue #120 part B)
-// opens the existing movie add flow (/movies/add, the demoted deep page).
+// Rename / Manage Files / History | Edit / Delete), shared hero, the
+// conditional Editions section (per-edition monitor toggle), Overview,
+// genre pills, Cast + Crew with View Full Crew, the Titles list, the
+// Details field grid, and the Files table. The cinematic hero restyle
+// (issue #152): the backdrop art (TMDB w1280) + scrim, the overlapping
+// poster, the status pill, and the right-side info panel (ratings row +
+// TMDB metadata rows) all come through the shell slots. Null fields render
+// em-dashes; a keyless TMDB degrades to em-dashes/omitted sections, never
+// an error. Buttons without a backend are disabled with a "later phase"
+// title (the P7 pattern). The Add action (issue #120 part B) opens the
+// existing movie add flow (/movies/add, the demoted deep page).
 function humanBytes(n: number): string {
   if (!n) return '0 B'
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']
@@ -31,22 +36,19 @@ function humanBytes(n: number): string {
 
 const DASH = '—'
 
-// statusTone maps a Radarr status string to the badge/indicator tone.
-function statusTone(status: string | undefined): string {
+// Hero status pill tone (issue #152): Radarr status strings map onto the
+// design-system semantic tones (the old CSS-var dot is gone).
+function statusPillTone(status: string | undefined): 'success' | 'warning' | 'error' | 'neutral' {
   switch (status) {
     case 'downloaded:monitored':
     case 'downloaded:unmonitored':
-      return 'var(--ok)'
+      return 'success'
     case 'queued':
-      return 'var(--warn)'
-    case 'unreleased':
-      return 'var(--dim)'
+      return 'warning'
     case 'missing:monitored':
-      return 'var(--err)'
-    case 'missing:unmonitored':
-      return 'var(--dim)'
+      return 'error'
     default:
-      return 'var(--dim)'
+      return 'neutral'
   }
 }
 
@@ -60,6 +62,9 @@ export function MovieDetailPage() {
   const [authLost, setAuthLost] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [searching, setSearching] = useState(false)
+  // View Full Crew (issue #152): the collapsed cast grid shows the top six;
+  // expanding reveals the rest plus the crew list.
+  const [showFullCrew, setShowFullCrew] = useState(false)
 
   const load = useCallback(async () => {
     if (!movieId || Number.isNaN(movieId)) {
@@ -198,7 +203,52 @@ export function MovieDetailPage() {
       title={movie?.Title ?? ''}
       heading={movie ? (movie.Year > 0 ? `${movie.Title} (${movie.Year})` : movie.Title) : undefined}
       heroTestId="movie-detail-header"
+      posterUrl={movie?.PosterURL || null}
       posterTestId="movie-detail-poster"
+      backdropUrl={movie?.BackdropURL || null}
+      statusPill={
+        movie?.Status ? (
+          <PillBadge tone={statusPillTone(movie.Status)} testId="movie-detail-status-pill">
+            {movie.Status}
+          </PillBadge>
+        ) : null
+      }
+      infoPanel={
+        movie ? (
+          <>
+            {/* Ratings row: always rendered for movies, so the keyless
+                dev stack shows a live (all-dash) card (issue #152). */}
+            <div className="detail-panel-ratings" data-testid="movie-detail-scores">
+              <span>TMDB {scores?.TmdbPct != null ? `${Math.round(scores.TmdbPct)}%` : DASH}</span>
+              <span>IMDb {scores?.Imdb != null ? scores.Imdb.toFixed(1) : DASH}</span>
+              <span>RT {scores?.RottenTomatoes != null ? `${Math.round(scores.RottenTomatoes)}%` : DASH}</span>
+              <span>MC {scores?.Metacritic != null ? `${Math.round(scores.Metacritic)}` : DASH}</span>
+            </div>
+            <dl className="detail-panel-meta">
+              <div className="detail-panel-row">
+                <dt>Release Date</dt>
+                <dd data-testid="panel-release-date">{movie.ReleaseDate || DASH}</dd>
+              </div>
+              <div className="detail-panel-row">
+                <dt>Runtime</dt>
+                <dd data-testid="panel-runtime">{movie.Runtime ? `${movie.Runtime} min` : DASH}</dd>
+              </div>
+              <div className="detail-panel-row">
+                <dt>Status</dt>
+                <dd data-testid="panel-status">{movie.Status || DASH}</dd>
+              </div>
+              <div className="detail-panel-row">
+                <dt>Language</dt>
+                <dd data-testid="panel-language">{movie.OriginalLanguage || DASH}</dd>
+              </div>
+              <div className="detail-panel-row">
+                <dt>Studio</dt>
+                <dd data-testid="panel-studio">{movie.Studio || DASH}</dd>
+              </div>
+            </dl>
+          </>
+        ) : null
+      }
       nav={
         movie
           ? {
@@ -234,88 +284,6 @@ export function MovieDetailPage() {
               {movie.Year > 0 && <Badge testId="badge-year">{movie.Year}</Badge>}
               {movie.Runtime ? <Badge testId="badge-runtime">{movie.Runtime} min</Badge> : null}
             </BadgeRow>
-
-            {(scores?.TmdbPct != null ||
-              scores?.Imdb != null ||
-              scores?.RottenTomatoes != null ||
-              scores?.Metacritic != null) && (
-              <div className="score-badges" data-testid="movie-detail-scores">
-                {scores?.TmdbPct != null && <Badge tone="teal">TMDB {Math.round(scores.TmdbPct)}%</Badge>}
-                {scores?.Imdb != null && <Badge tone="teal">IMDb {scores.Imdb.toFixed(1)}</Badge>}
-                {scores?.RottenTomatoes != null && (
-                  <Badge tone="teal">RT {Math.round(scores.RottenTomatoes)}%</Badge>
-                )}
-                {scores?.Metacritic != null && (
-                  <Badge tone="teal">Metacritic {Math.round(scores.Metacritic)}</Badge>
-                )}
-              </div>
-            )}
-
-            <div className="field-grid" data-testid="movie-detail-fields">
-              <div>
-                <span className="fg-label">Path</span>
-                <span className="fg-value" data-testid="field-path">
-                  {movie.Path ?? DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Status</span>
-                <span className="fg-value" data-testid="field-status">
-                  <span
-                    aria-hidden
-                    style={{
-                      display: 'inline-block',
-                      width: '0.6rem',
-                      height: '0.6rem',
-                      borderRadius: '50%',
-                      background: statusTone(movie.Status),
-                      marginRight: '0.4rem',
-                    }}
-                  />
-                  {movie.Status ?? DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Quality Profile</span>
-                <span className="fg-value" data-testid="field-quality">
-                  {movie.QualityProfile || DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Size</span>
-                <span className="fg-value" data-testid="field-size">
-                  {movie.Size ? humanBytes(movie.Size) : DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Collection</span>
-                <span className="fg-value" data-testid="field-collection">
-                  {movie.CollectionName ?? DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Original Language</span>
-                <span className="fg-value" data-testid="field-language">
-                  {movie.OriginalLanguage ?? DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Studio</span>
-                <span className="fg-value" data-testid="field-studio">
-                  {movie.Studio ?? DASH}
-                </span>
-              </div>
-              <div>
-                <span className="fg-label">Genres</span>
-                <span className="fg-value" data-testid="field-genres">
-                  {movie.Genres && movie.Genres.length > 0 ? movie.Genres.join(', ') : DASH}
-                </span>
-              </div>
-            </div>
-
-            <p style={{ marginTop: '0.8rem', marginBottom: 0 }} data-testid="movie-detail-overview">
-              {movie.Overview ?? DASH}
-            </p>
 
             <div style={{ marginTop: '0.6rem' }}>
               <MonitoredToggle
@@ -363,6 +331,103 @@ export function MovieDetailPage() {
             </div>
           )}
 
+          {/* Overview — omitted when there is no text (issue #152: no
+              placeholder dash line). */}
+          {movie.Overview ? (
+            <div className="card" data-testid="movie-detail-overview">
+              <h3>Overview</h3>
+              <p className="dim">{movie.Overview}</p>
+            </div>
+          ) : null}
+
+          {/* Genres — tone-mapped duotone pills (issue #147/#152); omitted
+              when there are none. */}
+          {movie.Genres && movie.Genres.length > 0 && (
+            <div className="card" data-testid="movie-detail-genres">
+              <h3>Genres</h3>
+              <div className="genre-pills">
+                {movie.Genres.map((g) => (
+                  <PillBadge key={g} tone={genreToneName(g)}>
+                    {g}
+                  </PillBadge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Cast + Crew — the collapsed grid shows the top six cast;
+              View Full Crew expands the rest plus the crew list
+              (issue #152). Omitted when there are no credits at all. */}
+          {(cast.length > 0 || crew.length > 0) && (
+            <div className="card" data-testid="movie-detail-credits">
+              <h3>Cast &amp; Crew</h3>
+              <div className="credit-list" data-testid="movie-detail-cast">
+                {cast.slice(0, showFullCrew ? undefined : 6).map((c, i) => (
+                  <div className="credit-entry" data-testid="credit-entry" key={`cast-${c.Name}-${i}`}>
+                    <span className="credit-name">{c.Name}</span>{' '}
+                    <span className="credit-role">→ {c.Role || DASH}</span>
+                  </div>
+                ))}
+              </div>
+              {(cast.length > 6 || crew.length > 0) && (
+                <button
+                  className="ghost small"
+                  type="button"
+                  data-testid="movie-detail-view-crew"
+                  onClick={() => setShowFullCrew(!showFullCrew)}
+                >
+                  {showFullCrew ? 'Hide Full Crew' : 'View Full Crew'}
+                </button>
+              )}
+              {showFullCrew && crew.length > 0 && (
+                <div style={{ marginTop: '0.6rem' }} data-testid="movie-detail-crew">
+                  <h4>Crew</h4>
+                  <div className="credit-list">
+                    {crew.map((c, i) => (
+                      <div className="credit-entry" data-testid="credit-entry" key={`crew-${c.Name}-${i}`}>
+                        <span className="credit-name">{c.Name}</span>{' '}
+                        <span className="credit-role">→ {c.Job || DASH}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Details — the file/catalog field grid (status, language,
+              studio and genres moved to the hero panel / pills, issue
+              #152). */}
+          <div className="card" data-testid="movie-detail-fields">
+            <h3>Details</h3>
+            <div className="field-grid">
+              <div>
+                <span className="fg-label">Path</span>
+                <span className="fg-value" data-testid="field-path">
+                  {movie.Path ?? DASH}
+                </span>
+              </div>
+              <div>
+                <span className="fg-label">Quality Profile</span>
+                <span className="fg-value" data-testid="field-quality">
+                  {movie.QualityProfile || DASH}
+                </span>
+              </div>
+              <div>
+                <span className="fg-label">Size</span>
+                <span className="fg-value" data-testid="field-size">
+                  {movie.Size ? humanBytes(movie.Size) : DASH}
+                </span>
+              </div>
+              <div>
+                <span className="fg-label">Collection</span>
+                <span className="fg-value" data-testid="field-collection">
+                  {movie.CollectionName ?? DASH}
+                </span>
+              </div>
+            </div>
+          </div>
+
           {/* Files table */}
           <div className="card" data-testid="movie-detail-files">
             <h3>Files</h3>
@@ -402,35 +467,7 @@ export function MovieDetailPage() {
             )}
           </div>
 
-          {/* Cast / Crew / Titles */}
-          {cast.length > 0 && (
-            <div className="card" data-testid="movie-detail-cast">
-              <h3>Cast</h3>
-              <div className="credit-list">
-                {cast.map((c, i) => (
-                  <div key={`${c.Name}-${i}`}>
-                    <span className="credit-name">{c.Name}</span>{' '}
-                    <span className="credit-role">→ {c.Role || DASH}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {crew.length > 0 && (
-            <div className="card" data-testid="movie-detail-crew">
-              <h3>Crew</h3>
-              <div className="credit-list">
-                {crew.map((c, i) => (
-                  <div key={`${c.Name}-${i}`}>
-                    <span className="credit-name">{c.Name}</span>{' '}
-                    <span className="credit-role">→ {c.Job || DASH}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
+          {/* Alternative titles — unchanged (issue #152 keeps it a card). */}
           {altTitles.length > 0 && (
             <div className="card" data-testid="movie-detail-titles">
               <h3>Titles</h3>
