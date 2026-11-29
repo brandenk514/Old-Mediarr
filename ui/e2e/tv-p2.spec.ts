@@ -112,6 +112,50 @@ test('series detail: badges, TheTVDB credit, toolbar, empty seasons', async ({ p
   await expect(page.getByTestId('series-detail-no-episodes')).toBeVisible()
 })
 
+test('series detail: the season-level monitor toggle fans out to every episode', async ({ page }) => {
+  await page.goto('/tv')
+  const id = await seedSeries(page, 'Beta E2E Show', 2019)
+  // The dev stack is keyless: seed one episode through the API so a season
+  // exists for the season-level toggle to operate on (omitted = monitored).
+  const token = await apiToken(page)
+  const epRes = await page.request.post(`/api/v1/tv/${id}/episodes`, {
+    headers: { Authorization: 'Bearer ' `${token}` },
+    data: { season: 1, episode: 1, title: 'Pilot' },
+  })
+  if (!epRes.ok()) throw new Error(`seed episode failed: ${epRes.status()} ${await epRes.text()}`)
+  const epId = ((await epRes.json()) as { id: number }).id
+  await signIn(page)
+  await expect(page).toHaveURL(/\/tv$/)
+
+  await page.getByTestId(`series-card-${id}`).click()
+  await expect(page).toHaveURL(/\/tv\/\d+$/)
+
+  // The season header carries the season-level toggle, whose state derives
+  // from the episode rows (ON only when every episode is monitored).
+  await expect(page.getByTestId('season-1')).toBeVisible()
+  const seasonToggle = page.getByTestId('season-mon-1')
+  await expect(seasonToggle).toBeVisible()
+  // Expand the season so the episode row (and its toggle) is in the DOM.
+  await page.getByTestId('season-toggle-1').click()
+  await expect(page.getByTestId(`episode-${epId}`)).toBeVisible()
+  const epToggle = page.getByTestId(`episode-mon-${epId}`)
+  const [seasonState, epState] = await Promise.all([
+    seasonToggle.getAttribute('aria-pressed'),
+    epToggle.getAttribute('aria-pressed'),
+  ])
+  expect(seasonState).toBe(epState)
+
+  // Flip the season toggle off: PUT /tv/{id}/seasons/1 fans out server-side
+  // to the season's episodes — the per-episode toggle follows after the
+  // reload (the real server effect, not just the local optimistic flip).
+  await seasonToggle.click()
+  await expect(epToggle).toHaveAttribute('aria-pressed', 'false')
+
+  // And back on, restoring the seeded state.
+  await seasonToggle.click()
+  await expect(epToggle).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('library import wizard: root step, scan, match, report', async ({ page }) => {
   // Fixture folder (matching the seeded series) lives on the backend's
   // persistent /media volume: /media/e2e-import/Alpha E2E Show (2020).
