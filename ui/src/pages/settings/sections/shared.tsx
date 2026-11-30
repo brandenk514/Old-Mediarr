@@ -133,3 +133,58 @@ export function SectionCard({
     </div>
   )
 }
+
+// FormRow is the two-column settings row (#154): the label (+ optional
+// helper text) in the left column, the control in the right.
+//
+// Ported from Seerr's .form-row (src/styles/globals.css:265-284, MIT,
+// © 2020 sct; the reference's 3-col grid with a col-span-2 input area).
+// Token mapping: the label's text-sm font-bold text-gray-400 becomes
+// text-sm font-semibold text-text-muted (the token scale's muted label
+// weight); the reference's max-w-6xl row and max-w-xl control cap are
+// kept. At <sm the row stacks (label above the control), matching the
+// reference's mobile behavior.
+export function FormRow({
+  label,
+  htmlFor,
+  hint,
+  badge,
+  labelTestId,
+  children,
+  wide = false,
+}: {
+  label: string
+  /** The control's id (the label's htmlFor keeps label clicks working). */
+  htmlFor?: string
+  /** Helper text under the label (the reference's .label-tip slot). */
+  hint?: string
+  /** Optional Badge next to the label (e.g. an "Experimental" marker). */
+  badge?: React.ReactNode
+  /** data-testid for the label element (pre-existing label testids). */
+  labelTestId?: string
+  /** The control (input / select / checkbox / ...). */
+  children: React.ReactNode
+  /** Skip the max-w-xl control cap (full-width controls). */
+  wide?: boolean
+}) {
+  return (
+    <div className="mt-4 grid max-w-6xl gap-x-4 gap-y-1 sm:mt-5 sm:grid-cols-3 sm:items-start sm:gap-4">
+      <label
+        htmlFor={htmlFor}
+        data-testid={labelTestId}
+        className="m-0 block pt-1.5 text-sm font-semibold leading-5 text-text-muted"
+      >
+        {label}
+        {badge != null && (
+          <span className="ml-2 inline-block align-middle" data-testid="form-row-badge">
+            {badge}
+          </span>
+        )}
+        {hint && (
+          <span className="mt-0.5 block text-xs font-normal leading-4">{hint}</span>
+        )}
+      </label>
+      <div className={`min-w-0 ${wide ? '' : 'max-w-xl'} sm:col-span-2`}>{children}</div>
+    </div>
+  )
+}
