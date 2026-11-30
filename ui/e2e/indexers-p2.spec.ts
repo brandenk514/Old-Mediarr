@@ -45,3 +45,22 @@ test('Add Indexer: picker -> Generic Torznab -> create -> row appears', async ({
   // The new row appears in the list by name.
   await expect(page.getByText(name, { exact: true })).toBeVisible()
 })
+
+// #154: the Indexers hub now lives under the Settings tab row (the nav
+// entry removed by the shell issue lands there as the Indexers tab). The
+// tab must host the hub with its full functionality — this asserts the
+// tab-row entry point instead of the raw /indexers URL.
+test('Indexers Settings tab hosts the hub (tab row -> hub with Add Indexer)', async ({
+  page,
+}) => {
+  await page.goto('/settings/media-management')
+  await signIn(page)
+  await page.getByTestId('settings-nav-indexers-hub').click()
+  await expect(page).toHaveURL(/\/indexers$/)
+  // The hub renders under the settings tab row, and the hub tab is active.
+  await expect(page.getByTestId('settings-nav-indexers-hub')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(page.getByTestId('idx-add')).toBeVisible()
+})

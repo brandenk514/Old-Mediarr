@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { SettingsShell, SETTINGS_SECTIONS } from './SettingsShell'
 
@@ -137,5 +138,55 @@ describe('SettingsShell', () => {
   it('renders the unknown-section state for a non-section slug', async () => {
     renderShell('/settings/nope')
     expect(await screen.findByTestId('settings-empty-nope')).toBeInTheDocument()
+  })
+})
+
+// #154: the section sidebar becomes a horizontal tab row, and the
+// first-class Indexers hub (the rail entry the shell issue #148 removed)
+// lands in that row as a new tab.
+function renderShellWithHub() {
+  // LocationProbe mirrors the current route so the test can assert
+  // navigation (MemoryRouter does not touch window.location).
+  function LocationProbe() {
+    const { pathname } = useLocation()
+    return <div data-testid="loc-probe">{pathname}</div>
+  }
+  return render(
+    <MemoryRouter initialEntries={['/settings/general']}>
+      <Routes>
+        <Route path="/indexers" element={<div data-testid="hub-route" />} />
+        <Route path="/settings/:section" element={<SettingsShell />} />
+      </Routes>
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+}
+
+describe('SettingsShell tab row (#154)', () => {
+  it('renders the Indexers hub tab alongside the 16 section tabs', async () => {
+    renderShellWithHub()
+    await screen.findByTestId('general-card')
+    expect(screen.getByTestId('settings-nav-indexers-hub')).toHaveTextContent('Indexers')
+  })
+
+  it('clicking the Indexers hub tab navigates to the hub route', async () => {
+    const user = userEvent.setup()
+    renderShellWithHub()
+    await screen.findByTestId('general-card')
+    await user.click(screen.getByTestId('settings-nav-indexers-hub'))
+    expect(await screen.findByTestId('hub-route')).toBeInTheDocument()
+    expect(screen.getByTestId('loc-probe')).toHaveTextContent('/indexers')
+  })
+
+  it('every section is reachable as a tab', async () => {
+    const user = userEvent.setup()
+    renderShellWithHub()
+    await screen.findByTestId('general-card')
+    for (const s of SETTINGS_SECTIONS) {
+      await user.click(screen.getByTestId(`settings-nav-${s.slug}`))
+      await waitFor(() =>
+        expect(screen.getByTestId('loc-probe')).toHaveTextContent(`/settings/${s.slug}`),
+      )
+    }
   })
 })

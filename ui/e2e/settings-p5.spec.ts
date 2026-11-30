@@ -62,11 +62,14 @@ const SECTIONS: { slug: string; card: string; error: string }[] = [
   { slug: 'notifications', card: 'notif-card', error: 'notif-error' },
 ]
 
-test('settings shell renders the 15-section nav (the P5 + PR4 IA contract)', async ({ page }) => {
+test('settings shell renders the section nav (the P5 + PR4 IA contract)', async ({ page }) => {
   await page.goto('/settings/media-management')
   await signIn(page)
   await expect(page).toHaveURL(/\/settings\/media-management$/)
   const slugs = [
+    // #154: the Indexers hub tab (the nav entry the shell issue removed
+    // lands here as a Settings tab).
+    'indexers-hub',
     'media-management',
     'profiles',
     'quality',
