@@ -28,6 +28,8 @@ vi.mock('./api/client', () => {
       login: vi.fn(),
       me: vi.fn(),
       logout: vi.fn(),
+      // #155: the login backdrop list (empty = gradient fallback).
+      listBackdrops: vi.fn().mockResolvedValue([]),
       listSeries: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 }),
       listMovies: vi.fn().mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 }),
       // #151: the cinematic Discover row set also reads the dashboard (KPI
