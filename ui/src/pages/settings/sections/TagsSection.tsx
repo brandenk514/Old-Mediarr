@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { TagInfo, TagUsage, TagsSettings } from '../../../api/types'
-import { SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
+import { SectionCard, FormRow, SectionError, useSectionDoc, useSubmit } from './shared'
 
 // TagsSection is the tags section: tag CRUD plus the usage view (how many
 // series/episodes carry each tag, fetched per tag from the tags usage
@@ -112,10 +112,12 @@ export function TagsSection() {
           ))}
         </tbody>
       </table>
-      <label htmlFor="tag-label">New tag label</label>
-      <input id="tag-label" value={label} onChange={(e) => setLabel(e.target.value)} data-testid="tag-new-label" />
-      <label htmlFor="tag-desc">Description</label>
-      <input id="tag-desc" value={description} onChange={(e) => setDescription(e.target.value)} data-testid="tag-new-desc" />
+      <FormRow label="New tag label" htmlFor="tag-label">
+        <input id="tag-label" value={label} onChange={(e) => setLabel(e.target.value)} data-testid="tag-new-label" />
+      </FormRow>
+      <FormRow label="Description" htmlFor="tag-desc">
+        <input id="tag-desc" value={description} onChange={(e) => setDescription(e.target.value)} data-testid="tag-new-desc" />
+      </FormRow>
       <button onClick={handleAdd} disabled={busy || !label.trim()} data-testid="tags-add">
         Add tag
       </button>

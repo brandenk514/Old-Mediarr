@@ -107,6 +107,17 @@ describe('System page — nav + Status sub-page', () => {
     expect(nav).toBeInTheDocument()
   })
 
+  // #154: the system sub-page nav is the same horizontal tab row pattern
+  // as the settings tab row (the app-rail System count badge stays intact;
+  // it lives in the rail, not here).
+  it('renders the sub-page tab row with the current sub-page active', async () => {
+    renderSystem()
+    const nav = await screen.findByTestId('system-nav')
+    expect(nav.querySelectorAll('[data-testid^="system-nav-"]')).toHaveLength(7)
+    expect(screen.getByTestId('system-nav-status')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('system-nav-tasks')).not.toHaveAttribute('aria-current')
+  })
+
   it('renders the health table with severity pills and a wiki link', async () => {
     renderSystem()
     await screen.findByTestId('system-status')

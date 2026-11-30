@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { ConnectSettings, ConnectTestResult, Notification } from '../../../api/types'
-import { SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
 
 // ConnectSection is the connect (notifications) section of the P5 settings
 // shell: the notification feed (webhook / Plex / Jellyfin / Emby sinks) with
@@ -168,34 +168,39 @@ export function ConnectSection() {
       </SectionCard>
 
       <SectionCard title={editId !== null ? `Edit notification ${editId}` : 'Add a notification'} testId="connect-add-card">
-        <label htmlFor="connect-new-name">Name</label>
-        <input id="connect-new-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="connect-new-name" />
-        <label htmlFor="connect-new-kind">Sink</label>
-        <select id="connect-new-kind" value={kind} onChange={(e) => setKind(e.target.value as never)} data-testid="connect-new-kind">
-          {NOTIF_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="connect-new-url">
-          {kind === 'webhook' ? 'Webhook URL' : 'Base URL'}
-        </label>
-        <input
-          id="connect-new-url"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder={kind === 'webhook' ? 'https://hooks.example.com/notify' : 'http://localhost:32400'}
-          data-testid="connect-new-url"
-        />
-        <label htmlFor="connect-new-section">
-          {kind === 'plex' ? 'Plex section id (optional)' : 'Section id (Jellyfin/Emby; blank refreshes all)'}
-        </label>
-        <input id="connect-new-section" value={sectionId} onChange={(e) => setSectionId(e.target.value)} data-testid="connect-new-section" />
-        <label htmlFor="connect-new-token">
-          Token {editId !== null && notifs.find((n) => n.id === editId)?.options.token_set ? '(stored — blank to keep)' : '(optional)'}
-        </label>
-        <input id="connect-new-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} data-testid="connect-new-token" />
+        <FormRow label="Name" htmlFor="connect-new-name">
+          <input id="connect-new-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="connect-new-name" />
+        </FormRow>
+        <FormRow label="Sink" htmlFor="connect-new-kind">
+          <select id="connect-new-kind" value={kind} onChange={(e) => setKind(e.target.value as never)} data-testid="connect-new-kind">
+            {NOTIF_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label={kind === 'webhook' ? 'Webhook URL' : 'Base URL'} htmlFor="connect-new-url">
+          <input
+            id="connect-new-url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder={kind === 'webhook' ? 'https://hooks.example.com/notify' : 'http://localhost:32400'}
+            data-testid="connect-new-url"
+          />
+        </FormRow>
+        <FormRow
+          label={kind === 'plex' ? 'Plex section id (optional)' : 'Section id (Jellyfin/Emby; blank refreshes all)'}
+          htmlFor="connect-new-section"
+        >
+          <input id="connect-new-section" value={sectionId} onChange={(e) => setSectionId(e.target.value)} data-testid="connect-new-section" />
+        </FormRow>
+        <FormRow
+          label={`Token ${editId !== null && notifs.find((n) => n.id === editId)?.options.token_set ? '(stored — blank to keep)' : '(optional)'}`}
+          htmlFor="connect-new-token"
+        >
+          <input id="connect-new-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} data-testid="connect-new-token" />
+        </FormRow>
         <div>
           <button className="ghost" onClick={submitDraft} data-testid="connect-add">
             {editId !== null ? 'Apply changes' : 'Add notification'}

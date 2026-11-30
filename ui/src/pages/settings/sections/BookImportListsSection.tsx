@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { components } from '../../../api/types.gen'
-import { SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
+import { SectionCard, FormRow, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
 
 // BookImportListsSection is the Readarr B5 books import-lists section:
 // Goodreads lists (list id + site base URL), LazyLibrarian instances and
@@ -255,94 +255,106 @@ export function BookImportListsSection() {
         title={editId !== null ? `Edit list ${editId}` : 'Add a books import list'}
         testId="blb-add-card"
       >
-        <label htmlFor="blb-new-name">Name</label>
-        <input id="blb-new-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="blb-new-name" />
-        <label htmlFor="blb-new-kind">Source</label>
-        <select
-          id="blb-new-kind"
-          value={kind}
-          onChange={(e) => setKind(e.target.value as (typeof BOOK_IMPORT_LIST_KINDS)[number])}
-          data-testid="blb-new-kind"
-        >
-          {BOOK_IMPORT_LIST_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </select>
+        <FormRow label="Name" htmlFor="blb-new-name">
+          <input id="blb-new-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="blb-new-name" />
+        </FormRow>
+        <FormRow label="Source" htmlFor="blb-new-kind">
+          <select
+            id="blb-new-kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as (typeof BOOK_IMPORT_LIST_KINDS)[number])}
+            data-testid="blb-new-kind"
+          >
+            {BOOK_IMPORT_LIST_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </FormRow>
         {kind === 'goodreads' ? (
           <>
-            <label htmlFor="blb-new-listid">Goodreads list id</label>
-            <input
-              id="blb-new-listid"
-              type="number"
-              value={listId}
-              onChange={(e) => setListId(e.target.value)}
-              data-testid="blb-new-listid"
-            />
-            <label htmlFor="blb-new-baseurl">Goodreads site (base URL)</label>
-            <input
-              id="blb-new-baseurl"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder={GOODREADS_DEFAULT_URL}
-              data-testid="blb-new-baseurl"
-            />
+            <FormRow label="Goodreads list id" htmlFor="blb-new-listid">
+              <input
+                id="blb-new-listid"
+                type="number"
+                value={listId}
+                onChange={(e) => setListId(e.target.value)}
+                data-testid="blb-new-listid"
+              />
+            </FormRow>
+            <FormRow label="Goodreads site (base URL)" htmlFor="blb-new-baseurl">
+              <input
+                id="blb-new-baseurl"
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder={GOODREADS_DEFAULT_URL}
+                data-testid="blb-new-baseurl"
+              />
+            </FormRow>
           </>
         ) : (
           <>
-            <label htmlFor="blb-new-baseurl">
-              {kind === 'lazylibrarian' ? 'LazyLibrarian base URL' : 'Readarr instance base URL'}
-            </label>
-            <input
-              id="blb-new-baseurl"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="http://lazylibrarian.local:5200"
-              data-testid="blb-new-baseurl"
-            />
-            <label htmlFor="blb-new-key">
-              {kind === 'lazylibrarian' ? 'LazyLibrarian' : 'Readarr'} API key{' '}
-              {editId !== null && lists.find((l) => l.id === editId)?.api_key_set
-                ? '(stored — blank to keep)'
-                : ''}
-            </label>
-            <input
-              id="blb-new-key"
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              data-testid="blb-new-key"
-            />
+            <FormRow
+              label={kind === 'lazylibrarian' ? 'LazyLibrarian base URL' : 'Readarr instance base URL'}
+              htmlFor="blb-new-baseurl"
+            >
+              <input
+                id="blb-new-baseurl"
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder="http://lazylibrarian.local:5200"
+                data-testid="blb-new-baseurl"
+              />
+            </FormRow>
+            <FormRow
+              label={`${kind === 'lazylibrarian' ? 'LazyLibrarian' : 'Readarr'} API key${
+                editId !== null && lists.find((l) => l.id === editId)?.api_key_set
+                  ? ' (stored — blank to keep)'
+                  : ''
+              }`}
+              htmlFor="blb-new-key"
+            >
+              <input
+                id="blb-new-key"
+                type="password"
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                data-testid="blb-new-key"
+              />
+            </FormRow>
           </>
         )}
         {kind === 'readarr' && (
           <>
             {/* The Readarr bridge's source-side filters: empty = all. */}
-            <label htmlFor="blb-new-profiles">Profile ids (comma-separated; empty = all)</label>
-            <input
-              id="blb-new-profiles"
-              value={profileIds}
-              onChange={(e) => setProfileIds(e.target.value)}
-              placeholder="1, 2"
-              data-testid="blb-new-profiles"
-            />
-            <label htmlFor="blb-new-tags">Tag ids (comma-separated; empty = all)</label>
-            <input
-              id="blb-new-tags"
-              value={tagIds}
-              onChange={(e) => setTagIds(e.target.value)}
-              placeholder="1, 3"
-              data-testid="blb-new-tags"
-            />
-            <label htmlFor="blb-new-roots">Root folder paths (comma-separated; empty = all)</label>
-            <input
-              id="blb-new-roots"
-              value={rootPaths}
-              onChange={(e) => setRootPaths(e.target.value)}
-              placeholder="/data/books"
-              data-testid="blb-new-roots"
-            />
+            <FormRow label="Profile ids (comma-separated; empty = all)" htmlFor="blb-new-profiles">
+              <input
+                id="blb-new-profiles"
+                value={profileIds}
+                onChange={(e) => setProfileIds(e.target.value)}
+                placeholder="1, 2"
+                data-testid="blb-new-profiles"
+              />
+            </FormRow>
+            <FormRow label="Tag ids (comma-separated; empty = all)" htmlFor="blb-new-tags">
+              <input
+                id="blb-new-tags"
+                value={tagIds}
+                onChange={(e) => setTagIds(e.target.value)}
+                placeholder="1, 3"
+                data-testid="blb-new-tags"
+              />
+            </FormRow>
+            <FormRow label="Root folder paths (comma-separated; empty = all)" htmlFor="blb-new-roots">
+              <input
+                id="blb-new-roots"
+                value={rootPaths}
+                onChange={(e) => setRootPaths(e.target.value)}
+                placeholder="/data/books"
+                data-testid="blb-new-roots"
+              />
+            </FormRow>
           </>
         )}
         <div>

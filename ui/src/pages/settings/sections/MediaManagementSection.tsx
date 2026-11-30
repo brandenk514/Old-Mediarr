@@ -11,7 +11,7 @@ import type {
   RootFolder,
 } from '../../../api/types'
 import type { components } from '../../../api/types.gen'
-import { SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
 
 // The per-root Calibre block (B5). types.ts does not re-export it, so alias
 // the generated schema here (spec-accurate: the root-folder endpoints mask
@@ -410,452 +410,480 @@ export function MediaManagementSection() {
       testId="media-management-card"
     >
       <h4>Naming</h4>
-      <div className="row wrap">
-        {TEMPLATE_FIELDS.map(({ field, label }) => (
-          <div key={field} className="col">
-            <label htmlFor={`mm-${field}`}>{label}</label>
-            <input
-              id={`mm-${field}`}
-              value={naming?.[field] ?? ''}
-              onChange={(e) => patchTemplate(field, e.target.value)}
-              data-testid={`mm-${field}`}
-            />
-          </div>
-        ))}
-      </div>
+      {TEMPLATE_FIELDS.map(({ field, label }) => (
+        <FormRow key={field} label={label} htmlFor={`mm-${field}`}>
+          <input
+            id={`mm-${field}`}
+            value={naming?.[field] ?? ''}
+            onChange={(e) => patchTemplate(field, e.target.value)}
+            data-testid={`mm-${field}`}
+          />
+        </FormRow>
+      ))}
 
       <h4>Movie naming</h4>
       <div data-testid="mm-movie-naming">
-        <label className="check" htmlFor="mm-movie-rename">
+        <FormRow label="Rename Movies" htmlFor="mm-movie-rename" wide>
           <input
             id="mm-movie-rename"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={movieNaming?.rename_movies ?? true}
             onChange={(e) => patchMovieNaming({ rename_movies: e.target.checked })}
             data-testid="mm-movie-rename"
           />
-          Rename Movies
-        </label>
-        <label className="check" htmlFor="mm-movie-illegal">
+        </FormRow>
+        <FormRow label="Replace Illegal Characters" htmlFor="mm-movie-illegal" wide>
           <input
             id="mm-movie-illegal"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={movieNaming?.replace_illegal_characters ?? true}
             onChange={(e) => patchMovieNaming({ replace_illegal_characters: e.target.checked })}
             data-testid="mm-movie-illegal"
           />
-          Replace Illegal Characters
-        </label>
-        <label htmlFor="mm-movie-colon">Colon Replacement</label>
-        <input
-          id="mm-movie-colon"
-          value={movieNaming?.colon_replacement ?? ''}
-          maxLength={1}
-          placeholder="e.g. '"
-          onChange={(e) => patchMovieNaming({ colon_replacement: e.target.value.slice(-1) })}
-          data-testid="mm-movie-colon"
-        />
-        <label htmlFor="mm-movie-format">Standard Movie Format</label>
-        <input
-          id="mm-movie-format"
-          value={movieNaming?.standard_format ?? ''}
-          onChange={(e) => patchMovieNaming({ standard_format: e.target.value })}
-          data-testid="mm-movie-format"
-        />
+        </FormRow>
+        <FormRow label="Colon Replacement" htmlFor="mm-movie-colon">
+          <input
+            id="mm-movie-colon"
+            value={movieNaming?.colon_replacement ?? ''}
+            maxLength={1}
+            placeholder="e.g. '"
+            onChange={(e) => patchMovieNaming({ colon_replacement: e.target.value.slice(-1) })}
+            data-testid="mm-movie-colon"
+          />
+        </FormRow>
+        <FormRow label="Standard Movie Format" htmlFor="mm-movie-format">
+          <input
+            id="mm-movie-format"
+            value={movieNaming?.standard_format ?? ''}
+            onChange={(e) => patchMovieNaming({ standard_format: e.target.value })}
+            data-testid="mm-movie-format"
+          />
+        </FormRow>
       </div>
 
       <h4>Track naming</h4>
       <div data-testid="mm-music-naming">
-        <label className="check" htmlFor="mm-track-rename">
+        <FormRow label="Rename Tracks" htmlFor="mm-track-rename" wide>
           <input
             id="mm-track-rename"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={musicNaming?.rename_tracks ?? true}
             onChange={(e) => patchMusicNaming({ rename_tracks: e.target.checked })}
             data-testid="mm-track-rename"
           />
-          Rename Tracks
-        </label>
-        <label className="check" htmlFor="mm-track-illegal">
+        </FormRow>
+        <FormRow label="Replace Illegal Characters" htmlFor="mm-track-illegal" wide>
           <input
             id="mm-track-illegal"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={musicNaming?.replace_illegal_characters ?? true}
             onChange={(e) => patchMusicNaming({ replace_illegal_characters: e.target.checked })}
             data-testid="mm-track-illegal"
           />
-          Replace Illegal Characters
-        </label>
-        <label htmlFor="mm-track-colon">Colon Replacement</label>
-        <input
-          id="mm-track-colon"
-          value={musicNaming?.colon_replacement ?? ''}
-          maxLength={1}
-          placeholder="e.g. '"
-          onChange={(e) => patchMusicNaming({ colon_replacement: e.target.value.slice(-1) })}
-          data-testid="mm-track-colon"
-        />
-        <label htmlFor="mm-track-format">Standard Format</label>
-        <input
-          id="mm-track-format"
-          value={musicNaming?.standard_format ?? ''}
-          onChange={(e) => patchMusicNaming({ standard_format: e.target.value })}
-          data-testid="mm-track-format"
-        />
-        <label htmlFor="mm-track-multidisc">Multi-Disc Format</label>
-        <input
-          id="mm-track-multidisc"
-          value={musicNaming?.multi_disc_format ?? ''}
-          onChange={(e) => patchMusicNaming({ multi_disc_format: e.target.value })}
-          data-testid="mm-track-multidisc"
-        />
+        </FormRow>
+        <FormRow label="Colon Replacement" htmlFor="mm-track-colon">
+          <input
+            id="mm-track-colon"
+            value={musicNaming?.colon_replacement ?? ''}
+            maxLength={1}
+            placeholder="e.g. '"
+            onChange={(e) => patchMusicNaming({ colon_replacement: e.target.value.slice(-1) })}
+            data-testid="mm-track-colon"
+          />
+        </FormRow>
+        <FormRow label="Standard Format" htmlFor="mm-track-format">
+          <input
+            id="mm-track-format"
+            value={musicNaming?.standard_format ?? ''}
+            onChange={(e) => patchMusicNaming({ standard_format: e.target.value })}
+            data-testid="mm-track-format"
+          />
+        </FormRow>
+        <FormRow label="Multi-Disc Format" htmlFor="mm-track-multidisc">
+          <input
+            id="mm-track-multidisc"
+            value={musicNaming?.multi_disc_format ?? ''}
+            onChange={(e) => patchMusicNaming({ multi_disc_format: e.target.value })}
+            data-testid="mm-track-multidisc"
+          />
+        </FormRow>
       </div>
 
       {/* Readarr B5: the books naming block (BookNaming from the spec). */}
       <h4>Book naming</h4>
       <div data-testid="mm-book-naming">
-        <label className="check" htmlFor="mm-book-rename">
+        <FormRow label="Rename Books" htmlFor="mm-book-rename" wide>
           <input
             id="mm-book-rename"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookNaming.rename_books}
             onChange={(e) => patchBookNaming({ rename_books: e.target.checked })}
             data-testid="mm-book-rename"
           />
-          Rename Books
-        </label>
-        <label className="check" htmlFor="mm-book-illegal">
+        </FormRow>
+        <FormRow label="Replace Illegal Characters" htmlFor="mm-book-illegal" wide>
           <input
             id="mm-book-illegal"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookNaming.replace_illegal_characters}
             onChange={(e) => patchBookNaming({ replace_illegal_characters: e.target.checked })}
             data-testid="mm-book-illegal"
           />
-          Replace Illegal Characters
-        </label>
-        <label htmlFor="mm-book-colon">Colon Replacement</label>
-        <input
-          id="mm-book-colon"
-          value={bookNaming.colon_replacement}
-          maxLength={1}
-          placeholder="e.g. '"
-          onChange={(e) => patchBookNaming({ colon_replacement: e.target.value.slice(-1) })}
-          data-testid="mm-book-colon"
-        />
-        <label htmlFor="mm-book-format">Standard Format</label>
-        <input
-          id="mm-book-format"
-          value={bookNaming.standard_format}
-          onChange={(e) => patchBookNaming({ standard_format: e.target.value })}
-          data-testid="mm-book-format"
-        />
-        <label htmlFor="mm-book-author">Author Format</label>
-        <input
-          id="mm-book-author"
-          value={bookNaming.author_format}
-          onChange={(e) => patchBookNaming({ author_format: e.target.value })}
-          data-testid="mm-book-author"
-        />
-        <label htmlFor="mm-book-space">Space Handling</label>
-        <select
-          id="mm-book-space"
-          value={bookNaming.space_handling}
-          onChange={(e) => patchBookNaming({ space_handling: e.target.value as BookSpaceHandling })}
-          data-testid="mm-book-space"
-        >
-          {BOOK_SPACE_HANDLINGS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="mm-book-case">Case Handling</label>
-        <select
-          id="mm-book-case"
-          value={bookNaming.case_handling}
-          onChange={(e) => patchBookNaming({ case_handling: e.target.value as BookCaseHandling })}
-          data-testid="mm-book-case"
-        >
-          {BOOK_CASE_HANDLINGS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+        </FormRow>
+        <FormRow label="Colon Replacement" htmlFor="mm-book-colon">
+          <input
+            id="mm-book-colon"
+            value={bookNaming.colon_replacement}
+            maxLength={1}
+            placeholder="e.g. '"
+            onChange={(e) => patchBookNaming({ colon_replacement: e.target.value.slice(-1) })}
+            data-testid="mm-book-colon"
+          />
+        </FormRow>
+        <FormRow label="Standard Format" htmlFor="mm-book-format">
+          <input
+            id="mm-book-format"
+            value={bookNaming.standard_format}
+            onChange={(e) => patchBookNaming({ standard_format: e.target.value })}
+            data-testid="mm-book-format"
+          />
+        </FormRow>
+        <FormRow label="Author Format" htmlFor="mm-book-author">
+          <input
+            id="mm-book-author"
+            value={bookNaming.author_format}
+            onChange={(e) => patchBookNaming({ author_format: e.target.value })}
+            data-testid="mm-book-author"
+          />
+        </FormRow>
+        <FormRow label="Space Handling" htmlFor="mm-book-space">
+          <select
+            id="mm-book-space"
+            value={bookNaming.space_handling}
+            onChange={(e) => patchBookNaming({ space_handling: e.target.value as BookSpaceHandling })}
+            data-testid="mm-book-space"
+          >
+            {BOOK_SPACE_HANDLINGS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Case Handling" htmlFor="mm-book-case">
+          <select
+            id="mm-book-case"
+            value={bookNaming.case_handling}
+            onChange={(e) => patchBookNaming({ case_handling: e.target.value as BookCaseHandling })}
+            data-testid="mm-book-case"
+          >
+            {BOOK_CASE_HANDLINGS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </FormRow>
       </div>
 
       {/* Readarr B5: the books file-management block (the backend's
           BookFileManagement — 20 fields, divergent from the spec). */}
       <h4>Book file management</h4>
       <div data-testid="mm-book-management">
-        <label className="check" htmlFor="mm-book-unmonitor">
+        <FormRow label="Unmonitor Downloaded Books" htmlFor="mm-book-unmonitor" wide>
           <input
             id="mm-book-unmonitor"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.unmonitor_downloaded}
             onChange={(e) => patchBookMgmt({ unmonitor_downloaded: e.target.checked })}
             data-testid="mm-book-unmonitor"
           />
-          Unmonitor Downloaded Books
-        </label>
-        <label className="check" htmlFor="mm-book-ignore-deleted">
+        </FormRow>
+        <FormRow label="Ignore Deleted Files" htmlFor="mm-book-ignore-deleted" wide>
           <input
             id="mm-book-ignore-deleted"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.ignore_deleted_files}
             onChange={(e) => patchBookMgmt({ ignore_deleted_files: e.target.checked })}
             data-testid="mm-book-ignore-deleted"
           />
-          Ignore Deleted Files
-        </label>
-        <label htmlFor="mm-book-propers">Download Propers and Repacks</label>
-        <select
-          id="mm-book-propers"
-          value={bookMgmt.download_propers_and_repacks}
-          onChange={(e) =>
-            patchBookMgmt({ download_propers_and_repacks: e.target.value as BookProperRepacks })
-          }
-          data-testid="mm-book-propers"
-        >
-          {BOOK_PROPER_REPACKS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <label className="check" htmlFor="mm-book-create-empty">
+        </FormRow>
+        <FormRow label="Download Propers and Repacks" htmlFor="mm-book-propers">
+          <select
+            id="mm-book-propers"
+            value={bookMgmt.download_propers_and_repacks}
+            onChange={(e) =>
+              patchBookMgmt({ download_propers_and_repacks: e.target.value as BookProperRepacks })
+            }
+            data-testid="mm-book-propers"
+          >
+            {BOOK_PROPER_REPACKS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Create Empty Author Folders" htmlFor="mm-book-create-empty" wide>
           <input
             id="mm-book-create-empty"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.create_empty_author_folders}
             onChange={(e) => patchBookMgmt({ create_empty_author_folders: e.target.checked })}
             data-testid="mm-book-create-empty"
           />
-          Create Empty Author Folders
-        </label>
-        <label className="check" htmlFor="mm-book-delete-empty">
+        </FormRow>
+        <FormRow label="Delete Empty Folders" htmlFor="mm-book-delete-empty" wide>
           <input
             id="mm-book-delete-empty"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.delete_empty_folders}
             onChange={(e) => patchBookMgmt({ delete_empty_folders: e.target.checked })}
             data-testid="mm-book-delete-empty"
           />
-          Delete Empty Folders
-        </label>
-        <label htmlFor="mm-book-file-date">File Date</label>
-        <select
-          id="mm-book-file-date"
-          value={bookMgmt.file_date}
-          onChange={(e) => patchBookMgmt({ file_date: e.target.value as BookFileDate })}
-          data-testid="mm-book-file-date"
-        >
-          {BOOK_FILE_DATES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <label className="check" htmlFor="mm-book-watch">
+        </FormRow>
+        <FormRow label="File Date" htmlFor="mm-book-file-date">
+          <select
+            id="mm-book-file-date"
+            value={bookMgmt.file_date}
+            onChange={(e) => patchBookMgmt({ file_date: e.target.value as BookFileDate })}
+            data-testid="mm-book-file-date"
+          >
+            {BOOK_FILE_DATES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Watch Library for Changes" htmlFor="mm-book-watch" wide>
           <input
             id="mm-book-watch"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.watch_library_for_changes}
             onChange={(e) => patchBookMgmt({ watch_library_for_changes: e.target.checked })}
             data-testid="mm-book-watch"
           />
-          Watch Library for Changes
-        </label>
-        <label htmlFor="mm-book-rescan">Rescan After Refresh</label>
-        <select
-          id="mm-book-rescan"
-          value={bookMgmt.rescan_after_refresh}
-          onChange={(e) => patchBookMgmt({ rescan_after_refresh: e.target.value as BookRescan })}
-          data-testid="mm-book-rescan"
-        >
-          {BOOK_RESCANS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="mm-book-fingerprint">Allow Fingerprinting</label>
-        <select
-          id="mm-book-fingerprint"
-          value={bookMgmt.allow_fingerprinting}
-          onChange={(e) =>
-            patchBookMgmt({ allow_fingerprinting: e.target.value as BookFingerprint })
-          }
-          data-testid="mm-book-fingerprint"
-        >
-          {BOOK_FINGERPRINTS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="mm-book-recycle">Recycle Bin</label>
-        <input
-          id="mm-book-recycle"
-          value={bookMgmt.recycle_bin}
-          placeholder="/tmp/recycle"
-          onChange={(e) => patchBookMgmt({ recycle_bin: e.target.value })}
-          data-testid="mm-book-recycle"
-        />
-        <label htmlFor="mm-book-recycle-days">Recycle Bin Cleanup Days</label>
-        <input
-          id="mm-book-recycle-days"
-          type="number"
-          value={bookMgmt.recycle_bin_cleanup_days}
-          onChange={(e) => patchBookMgmt({ recycle_bin_cleanup_days: Number(e.target.value) || 0 })}
-          data-testid="mm-book-recycle-days"
-        />
-        <label className="check" htmlFor="mm-book-perm-linux">
+        </FormRow>
+        <FormRow label="Rescan After Refresh" htmlFor="mm-book-rescan">
+          <select
+            id="mm-book-rescan"
+            value={bookMgmt.rescan_after_refresh}
+            onChange={(e) => patchBookMgmt({ rescan_after_refresh: e.target.value as BookRescan })}
+            data-testid="mm-book-rescan"
+          >
+            {BOOK_RESCANS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Allow Fingerprinting" htmlFor="mm-book-fingerprint">
+          <select
+            id="mm-book-fingerprint"
+            value={bookMgmt.allow_fingerprinting}
+            onChange={(e) =>
+              patchBookMgmt({ allow_fingerprinting: e.target.value as BookFingerprint })
+            }
+            data-testid="mm-book-fingerprint"
+          >
+            {BOOK_FINGERPRINTS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Recycle Bin" htmlFor="mm-book-recycle">
+          <input
+            id="mm-book-recycle"
+            value={bookMgmt.recycle_bin}
+            placeholder="/tmp/recycle"
+            onChange={(e) => patchBookMgmt({ recycle_bin: e.target.value })}
+            data-testid="mm-book-recycle"
+          />
+        </FormRow>
+        <FormRow label="Recycle Bin Cleanup Days" htmlFor="mm-book-recycle-days">
+          <input
+            id="mm-book-recycle-days"
+            type="number"
+            value={bookMgmt.recycle_bin_cleanup_days}
+            onChange={(e) => patchBookMgmt({ recycle_bin_cleanup_days: Number(e.target.value) || 0 })}
+            data-testid="mm-book-recycle-days"
+          />
+        </FormRow>
+        <FormRow label="Set Permissions (Linux)" htmlFor="mm-book-perm-linux" wide>
           <input
             id="mm-book-perm-linux"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.set_permissions_linux}
             onChange={(e) => patchBookMgmt({ set_permissions_linux: e.target.checked })}
             data-testid="mm-book-perm-linux"
           />
-          Set Permissions (Linux)
-        </label>
-        <label htmlFor="mm-book-chmod">chmod Folder</label>
-        <input
-          id="mm-book-chmod"
-          value={bookMgmt.chmod_folder}
-          placeholder="755"
-          onChange={(e) => patchBookMgmt({ chmod_folder: e.target.value })}
-          data-testid="mm-book-chmod"
-        />
-        <label htmlFor="mm-book-chown-user">chown User</label>
-        <input
-          id="mm-book-chown-user"
-          value={bookMgmt.chown_user}
-          onChange={(e) => patchBookMgmt({ chown_user: e.target.value })}
-          data-testid="mm-book-chown-user"
-        />
-        <label htmlFor="mm-book-chown-group">chown Group</label>
-        <input
-          id="mm-book-chown-group"
-          value={bookMgmt.chown_group}
-          onChange={(e) => patchBookMgmt({ chown_group: e.target.value })}
-          data-testid="mm-book-chown-group"
-        />
-        <label className="check" htmlFor="mm-book-skip-freespace">
+        </FormRow>
+        <FormRow label="chmod Folder" htmlFor="mm-book-chmod">
+          <input
+            id="mm-book-chmod"
+            value={bookMgmt.chmod_folder}
+            placeholder="755"
+            onChange={(e) => patchBookMgmt({ chmod_folder: e.target.value })}
+            data-testid="mm-book-chmod"
+          />
+        </FormRow>
+        <FormRow label="chown User" htmlFor="mm-book-chown-user">
+          <input
+            id="mm-book-chown-user"
+            value={bookMgmt.chown_user}
+            onChange={(e) => patchBookMgmt({ chown_user: e.target.value })}
+            data-testid="mm-book-chown-user"
+          />
+        </FormRow>
+        <FormRow label="chown Group" htmlFor="mm-book-chown-group">
+          <input
+            id="mm-book-chown-group"
+            value={bookMgmt.chown_group}
+            onChange={(e) => patchBookMgmt({ chown_group: e.target.value })}
+            data-testid="mm-book-chown-group"
+          />
+        </FormRow>
+        <FormRow
+          label="Skip Free Space Check When Importing"
+          htmlFor="mm-book-skip-freespace"
+          wide
+        >
           <input
             id="mm-book-skip-freespace"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.skip_free_space_check}
             onChange={(e) => patchBookMgmt({ skip_free_space_check: e.target.checked })}
             data-testid="mm-book-skip-freespace"
           />
-          Skip Free Space Check When Importing
-        </label>
-        <label htmlFor="mm-book-minfree">Minimum Free Space (GB)</label>
-        <input
-          id="mm-book-minfree"
-          type="number"
-          value={bookMgmt.min_free_space_gb}
-          onChange={(e) => patchBookMgmt({ min_free_space_gb: Number(e.target.value) || 0 })}
-          data-testid="mm-book-minfree"
-        />
-        <label className="check" htmlFor="mm-book-hardlinks">
+        </FormRow>
+        <FormRow label="Minimum Free Space (GB)" htmlFor="mm-book-minfree">
+          <input
+            id="mm-book-minfree"
+            type="number"
+            value={bookMgmt.min_free_space_gb}
+            onChange={(e) => patchBookMgmt({ min_free_space_gb: Number(e.target.value) || 0 })}
+            data-testid="mm-book-minfree"
+          />
+        </FormRow>
+        <FormRow label="Copy Using Hardlinks" htmlFor="mm-book-hardlinks" wide>
           <input
             id="mm-book-hardlinks"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.copy_using_hardlinks}
             onChange={(e) => patchBookMgmt({ copy_using_hardlinks: e.target.checked })}
             data-testid="mm-book-hardlinks"
           />
-          Copy Using Hardlinks
-        </label>
-        <label className="check" htmlFor="mm-book-extras">
+        </FormRow>
+        <FormRow label="Import Extra Files" htmlFor="mm-book-extras" wide>
           <input
             id="mm-book-extras"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={bookMgmt.import_extra_files}
             onChange={(e) => patchBookMgmt({ import_extra_files: e.target.checked })}
             data-testid="mm-book-extras"
           />
-          Import Extra Files
-        </label>
-        <label htmlFor="mm-book-extra-exts">Extra File Extensions</label>
-        <input
-          id="mm-book-extra-exts"
-          value={bookMgmt.extra_file_extensions}
-          placeholder="txt, html"
-          onChange={(e) => patchBookMgmt({ extra_file_extensions: e.target.value })}
-          data-testid="mm-book-extra-exts"
-        />
+        </FormRow>
+        <FormRow label="Extra File Extensions" htmlFor="mm-book-extra-exts">
+          <input
+            id="mm-book-extra-exts"
+            value={bookMgmt.extra_file_extensions}
+            placeholder="txt, html"
+            onChange={(e) => patchBookMgmt({ extra_file_extensions: e.target.value })}
+            data-testid="mm-book-extra-exts"
+          />
+        </FormRow>
       </div>
 
       {/* Readarr B5: the global Calibre feature flag. The per-root Content
           Server config lives on the root folders below. */}
       <h4>Calibre</h4>
       <div data-testid="mm-calibre">
-        <label className="check" htmlFor="mm-calibre-enabled">
+        <FormRow
+          label="Enable Calibre"
+          hint="Per-root Content Server config is on the root folders."
+          htmlFor="mm-calibre-enabled"
+          wide
+        >
           <input
             id="mm-calibre-enabled"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={calibreEnabled}
             onChange={(e) => setCalibreEnabled(e.target.checked)}
             data-testid="mm-calibre-enabled"
           />
-          Enable Calibre (per-root Content Server config is on the root folders)
-        </label>
+        </FormRow>
       </div>
 
       <h4>File management</h4>
-      <label htmlFor="mm-age">Minimum file age (hours)</label>
-      <input
-        id="mm-age"
-        type="number"
-        value={fileMgmt?.min_file_age_hours ?? 0}
-        onChange={(e) => patchFileMgmt({ min_file_age_hours: Number(e.target.value) || 0 })}
-        data-testid="mm-age"
-      />
-      <label className="check" htmlFor="mm-empty">
+      <FormRow label="Minimum file age (hours)" htmlFor="mm-age">
+        <input
+          id="mm-age"
+          type="number"
+          value={fileMgmt?.min_file_age_hours ?? 0}
+          onChange={(e) => patchFileMgmt({ min_file_age_hours: Number(e.target.value) || 0 })}
+          data-testid="mm-age"
+        />
+      </FormRow>
+      <FormRow label="Remove empty directories" htmlFor="mm-empty" wide>
         <input
           id="mm-empty"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={fileMgmt?.remove_empty_dirs ?? false}
           onChange={(e) => patchFileMgmt({ remove_empty_dirs: e.target.checked })}
           data-testid="mm-empty"
         />
-        Remove empty directories
-      </label>
-      <label className="check" htmlFor="mm-extras">
+      </FormRow>
+      <FormRow label="Import extra files (subtitles, images)" htmlFor="mm-extras" wide>
         <input
           id="mm-extras"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={fileMgmt?.import_extra_files ?? false}
           onChange={(e) => patchFileMgmt({ import_extra_files: e.target.checked })}
           data-testid="mm-extras"
         />
-        Import extra files (subtitles, images)
-      </label>
-      <label className="check" htmlFor="mm-rename">
+      </FormRow>
+      <FormRow label="Rename series on import" htmlFor="mm-rename" wide>
         <input
           id="mm-rename"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={fileMgmt?.rename_series ?? false}
           onChange={(e) => patchFileMgmt({ rename_series: e.target.checked })}
           data-testid="mm-rename"
         />
-        Rename series on import
-      </label>
-      <label className="check" htmlFor="mm-unmonitor">
+      </FormRow>
+      <FormRow label="Unmonitor Deleted Movies" htmlFor="mm-unmonitor" wide>
         <input
           id="mm-unmonitor"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={fileMgmt?.unmonitor_deleted_movies ?? true}
           onChange={(e) => patchFileMgmt({ unmonitor_deleted_movies: e.target.checked })}
           data-testid="mm-unmonitor"
         />
-        Unmonitor Deleted Movies
-      </label>
+      </FormRow>
 
       <h4>Remote path mappings</h4>
       <table className="table" data-testid="mm-mappings">
@@ -968,144 +996,155 @@ export function MediaManagementSection() {
                 <tr data-testid="rfc-row">
                   <td colSpan={5}>
                     <div className="subform" data-testid="rfc-form">
-                      <label className="check" htmlFor="rfc-enabled">
+                      <FormRow label="Use Calibre (Content Server)" htmlFor="rfc-enabled" wide>
                         <input
                           id="rfc-enabled"
                           type="checkbox"
+                          className="h-5 w-5 p-0"
                           checked={calibreDraft.enabled}
                           onChange={(e) => patchCalibre({ enabled: e.target.checked })}
                           data-testid="rfc-enabled"
                         />
-                        Use Calibre (Content Server)
-                      </label>
-                      <label htmlFor="rfc-host">Host</label>
-                      <input
-                        id="rfc-host"
-                        value={calibreDraft.host}
-                        onChange={(e) => patchCalibre({ host: e.target.value })}
-                        data-testid="rfc-host"
-                      />
-                      <label htmlFor="rfc-port">Port</label>
-                      <input
-                        id="rfc-port"
-                        type="number"
-                        value={calibreDraft.port}
-                        onChange={(e) => patchCalibre({ port: Number(e.target.value) || 0 })}
-                        data-testid="rfc-port"
-                      />
-                      <label htmlFor="rfc-urlbase">URL base</label>
-                      <input
-                        id="rfc-urlbase"
-                        value={calibreDraft.url_base}
-                        onChange={(e) => patchCalibre({ url_base: e.target.value })}
-                        placeholder="/calibre"
-                        data-testid="rfc-urlbase"
-                      />
-                      <label htmlFor="rfc-user">Username</label>
-                      <input
-                        id="rfc-user"
-                        value={calibreDraft.username}
-                        onChange={(e) => patchCalibre({ username: e.target.value })}
-                        data-testid="rfc-user"
-                      />
-                      <label htmlFor="rfc-pass">
-                        Password{' '}
-                        {calibreDraft.password_set && '(stored — blank to keep)'}
-                      </label>
-                      <input
-                        id="rfc-pass"
-                        type="password"
-                        value={calibreDraft.password}
-                        onChange={(e) => patchCalibre({ password: e.target.value })}
-                        data-testid="rfc-pass"
-                      />
-                      <label htmlFor="rfc-library">Library name</label>
-                      <input
-                        id="rfc-library"
-                        value={calibreDraft.library}
-                        onChange={(e) => patchCalibre({ library: e.target.value })}
-                        data-testid="rfc-library"
-                      />
-                      <label className="check" htmlFor="rfc-ssl">
+                      </FormRow>
+                      <FormRow label="Host" htmlFor="rfc-host">
+                        <input
+                          id="rfc-host"
+                          value={calibreDraft.host}
+                          onChange={(e) => patchCalibre({ host: e.target.value })}
+                          data-testid="rfc-host"
+                        />
+                      </FormRow>
+                      <FormRow label="Port" htmlFor="rfc-port">
+                        <input
+                          id="rfc-port"
+                          type="number"
+                          value={calibreDraft.port}
+                          onChange={(e) => patchCalibre({ port: Number(e.target.value) || 0 })}
+                          data-testid="rfc-port"
+                        />
+                      </FormRow>
+                      <FormRow label="URL base" htmlFor="rfc-urlbase">
+                        <input
+                          id="rfc-urlbase"
+                          value={calibreDraft.url_base}
+                          onChange={(e) => patchCalibre({ url_base: e.target.value })}
+                          placeholder="/calibre"
+                          data-testid="rfc-urlbase"
+                        />
+                      </FormRow>
+                      <FormRow label="Username" htmlFor="rfc-user">
+                        <input
+                          id="rfc-user"
+                          value={calibreDraft.username}
+                          onChange={(e) => patchCalibre({ username: e.target.value })}
+                          data-testid="rfc-user"
+                        />
+                      </FormRow>
+                      <FormRow
+                        label={`Password${calibreDraft.password_set ? ' (stored — blank to keep)' : ''}`}
+                        htmlFor="rfc-pass"
+                      >
+                        <input
+                          id="rfc-pass"
+                          type="password"
+                          value={calibreDraft.password}
+                          onChange={(e) => patchCalibre({ password: e.target.value })}
+                          data-testid="rfc-pass"
+                        />
+                      </FormRow>
+                      <FormRow label="Library name" htmlFor="rfc-library">
+                        <input
+                          id="rfc-library"
+                          value={calibreDraft.library}
+                          onChange={(e) => patchCalibre({ library: e.target.value })}
+                          data-testid="rfc-library"
+                        />
+                      </FormRow>
+                      <FormRow label="Use SSL" htmlFor="rfc-ssl" wide>
                         <input
                           id="rfc-ssl"
                           type="checkbox"
+                          className="h-5 w-5 p-0"
                           checked={calibreDraft.use_ssl}
                           onChange={(e) => patchCalibre({ use_ssl: e.target.checked })}
                           data-testid="rfc-ssl"
                         />
-                        Use SSL
-                      </label>
-                      <label className="check" htmlFor="rfc-monitor">
+                      </FormRow>
+                      <FormRow label="Auto-import into Calibre on import" htmlFor="rfc-monitor" wide>
                         <input
                           id="rfc-monitor"
                           type="checkbox"
+                          className="h-5 w-5 p-0"
                           checked={calibreDraft.monitor}
                           onChange={(e) => patchCalibre({ monitor: e.target.checked })}
                           data-testid="rfc-monitor"
                         />
-                        Auto-import into Calibre on import
-                      </label>
-                      <label htmlFor="rfc-output-format">Convert to (comma-separated formats)</label>
-                      <input
-                        id="rfc-output-format"
-                        list="rfc-formats"
-                        value={calibreDraft.output_format}
-                        onChange={(e) => patchCalibre({ output_format: e.target.value })}
-                        placeholder="MOBI, EPUB"
-                        data-testid="rfc-output-format"
-                      />
-                      <datalist id="rfc-formats">
-                        {CALIBRE_OUTPUT_FORMATS.map((f) => (
-                          <option key={f} value={f} />
-                        ))}
-                      </datalist>
-                      <label htmlFor="rfc-output-profile">Output profile (0 = default)</label>
-                      <input
-                        id="rfc-output-profile"
-                        type="number"
-                        value={calibreDraft.output_profile}
-                        onChange={(e) =>
-                          patchCalibre({ output_profile: Number(e.target.value) || 0 })
-                        }
-                        data-testid="rfc-output-profile"
-                      />
-                      <label htmlFor="rfc-quality">Quality profile (this root's books)</label>
-                      <select
-                        id="rfc-quality"
-                        value={calibreDraft.quality_profile}
-                        onChange={(e) => patchCalibre({ quality_profile: e.target.value })}
-                        data-testid="rfc-quality"
-                      >
-                        <option value="">(app default)</option>
-                        {bookQualityProfileNames.map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                      <label htmlFor="rfc-metadata">Metadata profile (this root's books)</label>
-                      <select
-                        id="rfc-metadata"
-                        value={calibreDraft.metadata_profile}
-                        onChange={(e) => patchCalibre({ metadata_profile: e.target.value })}
-                        data-testid="rfc-metadata"
-                      >
-                        <option value="">(app default)</option>
-                        {bookMetadataProfileNames.map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                      <label htmlFor="rfc-tags">Default tag ids (comma-separated)</label>
-                      <input
-                        id="rfc-tags"
-                        value={calibreTags}
-                        onChange={(e) => setCalibreTags(e.target.value)}
-                        placeholder="1, 2"
-                        data-testid="rfc-tags"
-                      />
+                      </FormRow>
+                      <FormRow label="Convert to (comma-separated formats)" htmlFor="rfc-output-format">
+                        <input
+                          id="rfc-output-format"
+                          list="rfc-formats"
+                          value={calibreDraft.output_format}
+                          onChange={(e) => patchCalibre({ output_format: e.target.value })}
+                          placeholder="MOBI, EPUB"
+                          data-testid="rfc-output-format"
+                        />
+                        <datalist id="rfc-formats">
+                          {CALIBRE_OUTPUT_FORMATS.map((f) => (
+                            <option key={f} value={f} />
+                          ))}
+                        </datalist>
+                      </FormRow>
+                      <FormRow label="Output profile (0 = default)" htmlFor="rfc-output-profile">
+                        <input
+                          id="rfc-output-profile"
+                          type="number"
+                          value={calibreDraft.output_profile}
+                          onChange={(e) =>
+                            patchCalibre({ output_profile: Number(e.target.value) || 0 })
+                          }
+                          data-testid="rfc-output-profile"
+                        />
+                      </FormRow>
+                      <FormRow label="Quality profile (this root's books)" htmlFor="rfc-quality">
+                        <select
+                          id="rfc-quality"
+                          value={calibreDraft.quality_profile}
+                          onChange={(e) => patchCalibre({ quality_profile: e.target.value })}
+                          data-testid="rfc-quality"
+                        >
+                          <option value="">(app default)</option>
+                          {bookQualityProfileNames.map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      </FormRow>
+                      <FormRow label="Metadata profile (this root's books)" htmlFor="rfc-metadata">
+                        <select
+                          id="rfc-metadata"
+                          value={calibreDraft.metadata_profile}
+                          onChange={(e) => patchCalibre({ metadata_profile: e.target.value })}
+                          data-testid="rfc-metadata"
+                        >
+                          <option value="">(app default)</option>
+                          {bookMetadataProfileNames.map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      </FormRow>
+                      <FormRow label="Default tag ids (comma-separated)" htmlFor="rfc-tags">
+                        <input
+                          id="rfc-tags"
+                          value={calibreTags}
+                          onChange={(e) => setCalibreTags(e.target.value)}
+                          placeholder="1, 2"
+                          data-testid="rfc-tags"
+                        />
+                      </FormRow>
                       {calibreError && (
                         <Badge tone="error" testId="rfc-error">
                           {calibreError}

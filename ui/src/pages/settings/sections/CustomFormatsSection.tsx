@@ -7,7 +7,7 @@ import type {
   CustomFormatScoreResult,
   CustomFormatsSettings,
 } from '../../../api/types'
-import { SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
 
 // CustomFormatsSection is the custom-formats section of the P5 settings
 // shell: the scored rule groups (all-rules-match semantics, parity with
@@ -191,31 +191,34 @@ export function CustomFormatsSection() {
       </SectionCard>
 
       <SectionCard title="Add a custom format" testId="cf-add-card">
-        <label htmlFor="cf-new-name">Name</label>
-        <input id="cf-new-name" value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="cf-new-name" />
-        <label htmlFor="cf-new-score">Score</label>
-        <input id="cf-new-score" type="number" value={newScore} onChange={(e) => setNewScore(e.target.value)} data-testid="cf-new-score" />
-        <label htmlFor="cf-rule-field">Rule field</label>
-        <select id="cf-rule-field" value={ruleField} onChange={(e) => setRuleField(e.target.value as never)} data-testid="cf-rule-field">
-          {CF_FIELDS.map((f) => (
-            <option key={f} value={f}>
-              {f}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="cf-rule-op">Operator</label>
-        <select id="cf-rule-op" value={ruleOp} onChange={(e) => setRuleOp(e.target.value as never)} data-testid="cf-rule-op">
-          {CF_OPS.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
+        <FormRow label="Name" htmlFor="cf-new-name">
+          <input id="cf-new-name" value={newName} onChange={(e) => setNewName(e.target.value)} data-testid="cf-new-name" />
+        </FormRow>
+        <FormRow label="Score" htmlFor="cf-new-score">
+          <input id="cf-new-score" type="number" value={newScore} onChange={(e) => setNewScore(e.target.value)} data-testid="cf-new-score" />
+        </FormRow>
+        <FormRow label="Rule field" htmlFor="cf-rule-field">
+          <select id="cf-rule-field" value={ruleField} onChange={(e) => setRuleField(e.target.value as never)} data-testid="cf-rule-field">
+            {CF_FIELDS.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Operator" htmlFor="cf-rule-op">
+          <select id="cf-rule-op" value={ruleOp} onChange={(e) => setRuleOp(e.target.value as never)} data-testid="cf-rule-op">
+            {CF_OPS.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </FormRow>
         {ruleOp !== 'exists' && (
-          <>
-            <label htmlFor="cf-rule-value">Value</label>
+          <FormRow label="Value" htmlFor="cf-rule-value">
             <input id="cf-rule-value" value={ruleValue} onChange={(e) => setRuleValue(e.target.value)} data-testid="cf-rule-value" />
-          </>
+          </FormRow>
         )}
         <div>
           <button className="ghost" onClick={addDraftRule} data-testid="cf-add-rule">
@@ -228,30 +231,24 @@ export function CustomFormatsSection() {
       </SectionCard>
 
       <SectionCard title="Score tester" hint="Run a candidate release name against the saved formats." testId="cf-score-card">
-        <label htmlFor="cf-sc-title">Title</label>
-        <input id="cf-sc-title" value={sTitle} onChange={(e) => setSTitle(e.target.value)} data-testid="cf-sc-title" />
-        <div className="cf-row">
-          <div>
-            <label htmlFor="cf-sc-quality">Quality</label>
-            <input id="cf-sc-quality" value={sQuality} onChange={(e) => setSQuality(e.target.value)} data-testid="cf-sc-quality" />
-          </div>
-          <div>
-            <label htmlFor="cf-sc-source">Source</label>
-            <input id="cf-sc-source" value={sSource} onChange={(e) => setSSource(e.target.value)} data-testid="cf-sc-source" />
-          </div>
-          <div>
-            <label htmlFor="cf-sc-size">Size (MB)</label>
-            <input id="cf-sc-size" type="number" value={sSize} onChange={(e) => setSSize(e.target.value)} data-testid="cf-sc-size" />
-          </div>
-          <div>
-            <label htmlFor="cf-sc-kind">Kind</label>
-            <input id="cf-sc-kind" value={sKind} onChange={(e) => setSKind(e.target.value)} data-testid="cf-sc-kind" />
-          </div>
-          <div>
-            <label htmlFor="cf-sc-tags">Tags (comma-sep)</label>
-            <input id="cf-sc-tags" value={sTags} onChange={(e) => setSTags(e.target.value)} data-testid="cf-sc-tags" />
-          </div>
-        </div>
+        <FormRow label="Title" htmlFor="cf-sc-title">
+          <input id="cf-sc-title" value={sTitle} onChange={(e) => setSTitle(e.target.value)} data-testid="cf-sc-title" />
+        </FormRow>
+        <FormRow label="Quality" htmlFor="cf-sc-quality">
+          <input id="cf-sc-quality" value={sQuality} onChange={(e) => setSQuality(e.target.value)} data-testid="cf-sc-quality" />
+        </FormRow>
+        <FormRow label="Source" htmlFor="cf-sc-source">
+          <input id="cf-sc-source" value={sSource} onChange={(e) => setSSource(e.target.value)} data-testid="cf-sc-source" />
+        </FormRow>
+        <FormRow label="Size (MB)" htmlFor="cf-sc-size">
+          <input id="cf-sc-size" type="number" value={sSize} onChange={(e) => setSSize(e.target.value)} data-testid="cf-sc-size" />
+        </FormRow>
+        <FormRow label="Kind" htmlFor="cf-sc-kind">
+          <input id="cf-sc-kind" value={sKind} onChange={(e) => setSKind(e.target.value)} data-testid="cf-sc-kind" />
+        </FormRow>
+        <FormRow label="Tags (comma-sep)" htmlFor="cf-sc-tags">
+          <input id="cf-sc-tags" value={sTags} onChange={(e) => setSTags(e.target.value)} data-testid="cf-sc-tags" />
+        </FormRow>
         <button onClick={runScore} disabled={scoring} data-testid="cf-score">
           {scoring ? 'Scoring…' : 'Score release'}
         </button>

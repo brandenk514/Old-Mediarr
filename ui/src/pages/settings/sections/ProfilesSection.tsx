@@ -11,7 +11,13 @@ import type {
   QualityProfileItem,
   ReleaseProfile,
 } from '../../../api/types'
-import { SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
+import {
+  FormRow,
+  SectionCard,
+  SectionError,
+  useSectionDoc,
+  useSubmit,
+} from './shared'
 
 // ProfilesSection is the profiles section: TV quality profiles (unchanged),
 // plus the Radarr R5b surfaces — movie quality profiles (the 14 seeded Radarr
@@ -356,7 +362,11 @@ export function ProfilesSection() {
               onChange={(e) => patchProfile(p.id, { name: e.target.value })}
               data-testid={`profile-name-${p.id}`}
             />
-            <label htmlFor={`cutoff-${p.id}`}>Cutoff</label>
+            <button onClick={() => removeProfile(p.id)} data-testid={`profile-del-${p.id}`}>
+              Remove
+            </button>
+          </div>
+          <FormRow label="Cutoff" htmlFor={`cutoff-${p.id}`}>
             <select
               id={`cutoff-${p.id}`}
               value={p.cutoff}
@@ -370,10 +380,7 @@ export function ProfilesSection() {
                 </option>
               ))}
             </select>
-            <button onClick={() => removeProfile(p.id)} data-testid={`profile-del-${p.id}`}>
-              Remove
-            </button>
-          </div>
+          </FormRow>
           <div className="row wrap">
             {levels.map((l) => {
               const item = p.items.find((i) => i.quality === l.id)
@@ -406,7 +413,11 @@ export function ProfilesSection() {
               onChange={(e) => patchMovieProfile(p.id, { name: e.target.value })}
               data-testid={`mvprofile-name-${p.id}`}
             />
-            <label htmlFor={`mv-cutoff-${p.id}`}>Cutoff</label>
+            <button onClick={() => removeMovieProfile(p.id)} data-testid={`mvprofile-del-${p.id}`}>
+              Remove
+            </button>
+          </div>
+          <FormRow label="Cutoff" htmlFor={`mv-cutoff-${p.id}`}>
             <select
               id={`mv-cutoff-${p.id}`}
               value={p.cutoff}
@@ -420,10 +431,7 @@ export function ProfilesSection() {
                 </option>
               ))}
             </select>
-            <button onClick={() => removeMovieProfile(p.id)} data-testid={`mvprofile-del-${p.id}`}>
-              Remove
-            </button>
-          </div>
+          </FormRow>
           <div className="row wrap">
             {movieLevels.map((l) => {
               const item = p.items.find((i) => i.quality === l.id)
@@ -456,7 +464,11 @@ export function ProfilesSection() {
               onChange={(e) => patchMusicProfile(p.id, { name: e.target.value })}
               data-testid={`musicprofile-name-${p.id}`}
             />
-            <label htmlFor={`music-cutoff-${p.id}`}>Cutoff</label>
+            <button onClick={() => removeMusicProfile(p.id)} data-testid={`musicprofile-del-${p.id}`}>
+              Remove
+            </button>
+          </div>
+          <FormRow label="Cutoff" htmlFor={`music-cutoff-${p.id}`}>
             <select
               id={`music-cutoff-${p.id}`}
               value={p.cutoff}
@@ -470,10 +482,7 @@ export function ProfilesSection() {
                 </option>
               ))}
             </select>
-            <button onClick={() => removeMusicProfile(p.id)} data-testid={`musicprofile-del-${p.id}`}>
-              Remove
-            </button>
-          </div>
+          </FormRow>
           <div className="row wrap">
             {musicLevels.map((l) => {
               const item = p.items.find((i) => i.quality === l.id)
@@ -506,7 +515,11 @@ export function ProfilesSection() {
               onChange={(e) => patchBookProfile(p.id, { name: e.target.value })}
               data-testid={`bookprofile-name-${p.id}`}
             />
-            <label htmlFor={`book-cutoff-${p.id}`}>Cutoff</label>
+            <button onClick={() => removeBookProfile(p.id)} data-testid={`bookprofile-del-${p.id}`}>
+              Remove
+            </button>
+          </div>
+          <FormRow label="Cutoff" htmlFor={`book-cutoff-${p.id}`}>
             <select
               id={`book-cutoff-${p.id}`}
               value={p.cutoff}
@@ -520,10 +533,7 @@ export function ProfilesSection() {
                 </option>
               ))}
             </select>
-            <button onClick={() => removeBookProfile(p.id)} data-testid={`bookprofile-del-${p.id}`}>
-              Remove
-            </button>
-          </div>
+          </FormRow>
           <div className="row wrap">
             {bookLevels.map((l) => {
               const item = p.items.find((i) => i.quality === l.id)
@@ -569,81 +579,78 @@ export function ProfilesSection() {
               Remove
             </button>
           </div>
-          <div className="row wrap">
-            <div className="col">
-              <label htmlFor={`bookmeta-minpop-${m.id}`}>Minimum popularity (0 = no minimum)</label>
-              <input
-                id={`bookmeta-minpop-${m.id}`}
-                type="number"
-                min={0}
-                value={m.minimum_popularity}
-                onChange={(e) =>
-                  patchBookMetadataProfile(m.id, {
-                    minimum_popularity: Math.max(0, Number(e.target.value) || 0),
-                  })
-                }
-                data-testid={`bookmetadataprofile-minpop-${m.id}`}
-              />
-            </div>
-            <div className="col">
-              <label htmlFor={`bookmeta-langs-${m.id}`}>
-                Allowed languages (comma-separated; empty = any)
-              </label>
-              <input
-                id={`bookmeta-langs-${m.id}`}
-                value={m.allowed_languages.join(', ')}
-                onChange={(e) =>
-                  patchBookMetadataProfile(m.id, {
-                    allowed_languages: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
-                  })
-                }
-                data-testid={`bookmetadataprofile-langs-${m.id}`}
-              />
-            </div>
-          </div>
-          <div className="row wrap" data-testid={`bookmetadataprofile-items-${m.id}`}>
-            <label className="check small">
+          <FormRow label="Minimum popularity (0 = no minimum)" htmlFor={`bookmeta-minpop-${m.id}`}>
+            <input
+              id={`bookmeta-minpop-${m.id}`}
+              type="number"
+              min={0}
+              value={m.minimum_popularity}
+              onChange={(e) =>
+                patchBookMetadataProfile(m.id, {
+                  minimum_popularity: Math.max(0, Number(e.target.value) || 0),
+                })
+              }
+              data-testid={`bookmetadataprofile-minpop-${m.id}`}
+            />
+          </FormRow>
+          <FormRow
+            label="Allowed languages (comma-separated; empty = any)"
+            htmlFor={`bookmeta-langs-${m.id}`}
+          >
+            <input
+              id={`bookmeta-langs-${m.id}`}
+              value={m.allowed_languages.join(', ')}
+              onChange={(e) =>
+                patchBookMetadataProfile(m.id, {
+                  allowed_languages: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                })
+              }
+              data-testid={`bookmetadataprofile-langs-${m.id}`}
+            />
+          </FormRow>
+          <div data-testid={`bookmetadataprofile-items-${m.id}`}>
+            <FormRow label="Skip books with no release date" wide>
               <input
                 type="checkbox"
+                className="h-5 w-5 p-0"
                 checked={m.skip_missing_release_date}
                 onChange={(e) =>
                   patchBookMetadataProfile(m.id, { skip_missing_release_date: e.target.checked })
                 }
                 data-testid={`bookmetadataprofile-skipdate-${m.id}`}
               />
-              Skip books with no release date
-            </label>
-            <label className="check small">
+            </FormRow>
+            <FormRow label="Skip books with no ISBN/ASIN" wide>
               <input
                 type="checkbox"
+                className="h-5 w-5 p-0"
                 checked={m.skip_no_isbn_asin}
                 onChange={(e) => patchBookMetadataProfile(m.id, { skip_no_isbn_asin: e.target.checked })}
                 data-testid={`bookmetadataprofile-skipisbn-${m.id}`}
               />
-              Skip books with no ISBN/ASIN
-            </label>
-            <label className="check small">
+            </FormRow>
+            <FormRow label="Skip broken parts/sets" wide>
               <input
                 type="checkbox"
+                className="h-5 w-5 p-0"
                 checked={m.skip_broken_parts}
                 onChange={(e) =>
                   patchBookMetadataProfile(m.id, { skip_broken_parts: e.target.checked })
                 }
                 data-testid={`bookmetadataprofile-skipbroken-${m.id}`}
               />
-              Skip broken parts/sets
-            </label>
-            <label className="check small">
+            </FormRow>
+            <FormRow label="Skip secondary series books" wide>
               <input
                 type="checkbox"
+                className="h-5 w-5 p-0"
                 checked={m.skip_secondary_series}
                 onChange={(e) =>
                   patchBookMetadataProfile(m.id, { skip_secondary_series: e.target.checked })
                 }
                 data-testid={`bookmetadataprofile-skipsecondary-${m.id}`}
               />
-              Skip secondary series books
-            </label>
+            </FormRow>
           </div>
         </div>
       ))}
@@ -687,20 +694,17 @@ export function ProfilesSection() {
               Remove
             </button>
           </div>
-          <div className="row wrap">
-            {RELEASE_TYPES.map(({ key, label }) => (
-              <div key={key} className="col">
-                <label htmlFor={`delay-hours-${d.id}-${key}`}>{label} (hours)</label>
-                <input
-                  id={`delay-hours-${d.id}-${key}`}
-                  type="number"
-                  value={d[key]}
-                  onChange={(e) => patchDelayProfile(d.id, { [key]: Number(e.target.value) || 0 })}
-                  data-testid={`delay-hours-${d.id}-${key}`}
-                />
-              </div>
-            ))}
-          </div>
+          {RELEASE_TYPES.map(({ key, label }) => (
+            <FormRow key={key} label={`${label} (hours)`} htmlFor={`delay-hours-${d.id}-${key}`}>
+              <input
+                id={`delay-hours-${d.id}-${key}`}
+                type="number"
+                value={d[key]}
+                onChange={(e) => patchDelayProfile(d.id, { [key]: Number(e.target.value) || 0 })}
+                data-testid={`delay-hours-${d.id}-${key}`}
+              />
+            </FormRow>
+          ))}
         </div>
       ))}
       <button onClick={addDelayProfile} data-testid="delay-add">

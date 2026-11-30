@@ -147,13 +147,22 @@ export function entryCode(e: CalendarEntry): string {
 }
 
 function EntryRow({ e }: { e: CalendarEntry }) {
-  // show → episode title → SxE (absolute) → time range
+  // show → episode title → SxE (absolute) → time range. The parent view
+  // provides the row separators (divide-border); #154 restyled the row onto
+  // the token system (the legacy cal-* classes had no CSS at all).
   return (
-    <div className="cal-episode-row" data-testid={`calendar-episode-row-${e.air_start}`}>
-      <span className="cal-ep-show">{e.series_title}</span>
-      <span className="cal-ep-title">{entryTitle(e)}</span>
-      <span className="cal-ep-sxe">{entryCode(e)}</span>
-      <span className="cal-ep-time">{formatTimeRange(e.air_start, e.air_end)}</span>
+    <div
+      className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2.5 py-1.5 text-sm"
+      data-testid={`calendar-episode-row-${e.air_start}`}
+    >
+      <span className="font-semibold text-text" data-testid="calendar-episode-show">
+        {e.series_title}
+      </span>
+      <span className="text-text-muted">{entryTitle(e)}</span>
+      <span className="text-xs text-text-muted">{entryCode(e)}</span>
+      <span className="ml-auto shrink-0 font-mono text-2xs text-text-muted">
+        {formatTimeRange(e.air_start, e.air_end)}
+      </span>
     </div>
   )
 }
@@ -168,13 +177,17 @@ function AgendaView({ entries }: { entries: CalendarEntry[] }) {
     else groups.push([key, [e]])
   }
   return (
-    <div className="cal-agenda" data-testid="calendar-agenda">
+    <div className="space-y-4" data-testid="calendar-agenda">
       {groups.map(([key, items]) => (
-        <div key={key} className="cal-agenda-day">
-          <div className="cal-day-head">{formatDayHeader(new Date(`${key}T12:00:00`))}</div>
-          {items.map((e) => (
-            <EntryRow key={e.air_start} e={e} />
-          ))}
+        <div key={key} className="overflow-hidden rounded-lg border border-border bg-surface">
+          <div className="border-b border-border bg-surface-raised px-3 py-2 text-sm font-semibold text-text">
+            {formatDayHeader(new Date(`${key}T12:00:00`))}
+          </div>
+          <div className="divide-y divide-border">
+            {items.map((e) => (
+              <EntryRow key={e.air_start} e={e} />
+            ))}
+          </div>
         </div>
       ))}
     </div>
@@ -184,12 +197,17 @@ function AgendaView({ entries }: { entries: CalendarEntry[] }) {
 function ForecastView({ entries }: { entries: CalendarEntry[] }) {
   // The next upcoming episodes as an ordered list (each row carries its date).
   return (
-    <div className="cal-forecast" data-testid="calendar-forecast">
-      <ul className="cal-forecast-list">
+    <div
+      className="overflow-hidden rounded-lg border border-border bg-surface"
+      data-testid="calendar-forecast"
+    >
+      <ul className="divide-y divide-border">
         {entries.map((e) => (
-          <li key={e.air_start} className="cal-forecast-item">
+          <li key={e.air_start} className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <EntryRow e={e} />
-            <span className="cal-forecast-date dim">{formatDayHeader(new Date(e.air_start))}</span>
+            <span className="ml-auto shrink-0 pr-2.5 text-xs text-text-muted">
+              {formatDayHeader(new Date(e.air_start))}
+            </span>
           </li>
         ))}
       </ul>
@@ -201,19 +219,25 @@ function WeekView({ entries, selected }: { entries: CalendarEntry[]; selected: D
   // Seven columns, one per weekday of the selected day's week.
   const weekStart = startOfWeek(selected)
   return (
-    <div className="cal-week" data-testid="calendar-week">
+    <div className="grid grid-cols-7 gap-3" data-testid="calendar-week">
       {WEEKDAYS.map((wd, i) => {
         const day = new Date(weekStart)
         day.setDate(weekStart.getDate() + i)
         const items = entriesForDay(entries, day)
         return (
-          <div key={wd} className="cal-week-col" data-testid={`calendar-week-col-${wd.toLowerCase()}`}>
-            <div className="cal-week-col-head">
+          <div
+            key={wd}
+            className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface"
+            data-testid={`calendar-week-col-${wd.toLowerCase()}`}
+          >
+            <div className="border-b border-border bg-surface-raised px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
               {wd} {day.getDate()}
             </div>
-            {items.map((e) => (
-              <EntryRow key={e.air_start} e={e} />
-            ))}
+            <div className="divide-y divide-border">
+              {items.map((e) => (
+                <EntryRow key={e.air_start} e={e} />
+              ))}
+            </div>
           </div>
         )
       })}
@@ -224,10 +248,12 @@ function WeekView({ entries, selected }: { entries: CalendarEntry[]; selected: D
 function DayView({ entries, selected, filter }: { entries: CalendarEntry[]; selected: Date; filter: CalendarFilter }) {
   const items = entriesForDay(entries, selected)
   return (
-    <div className="cal-day" data-testid="calendar-day">
-      <div className="cal-day-head">{formatDayHeader(selected)}</div>
+    <div className="overflow-hidden rounded-lg border border-border bg-surface" data-testid="calendar-day">
+      <div className="border-b border-border bg-surface-raised px-3 py-2 text-sm font-semibold text-text">
+        {formatDayHeader(selected)}
+      </div>
       {items.length === 0 ? (
-        <p className="dim">
+        <p className="px-3 py-4 text-sm text-text-muted">
           {filter === 'tv'
             ? 'No episodes this day.'
             : filter === 'all'
@@ -235,7 +261,11 @@ function DayView({ entries, selected, filter }: { entries: CalendarEntry[]; sele
               : 'No releases this day.'}
         </p>
       ) : (
-        items.map((e) => <EntryRow key={e.air_start} e={e} />)
+        <div className="divide-y divide-border">
+          {items.map((e) => (
+            <EntryRow key={e.air_start} e={e} />
+          ))}
+        </div>
       )}
     </div>
   )
@@ -253,27 +283,47 @@ function MonthView({ entries, selected }: { entries: CalendarEntry[]; selected: 
     cells.push({ day, inMonth: day.getMonth() === selected.getMonth() })
   }
   return (
-    <div className="cal-month" data-testid="calendar-month">
-      {WEEKDAYS.map((wd) => (
-        <div key={wd} className="cal-month-dow">{wd}</div>
-      ))}
-      {cells.map(({ day, inMonth }) => {
-        const items = entriesForDay(entries, day)
-        return (
+    <div className="overflow-hidden rounded-lg border border-border" data-testid="calendar-month">
+      <div className="grid grid-cols-7 border-b border-border bg-surface-raised">
+        {WEEKDAYS.map((wd) => (
           <div
-            key={isoDay(day)}
-            className={`cal-month-cell${inMonth ? '' : ' cal-out'}`}
-            data-testid={`calendar-month-cell-${isoDay(day)}`}
+            key={wd}
+            className="px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted"
           >
-            <span className="cal-month-num">{day.getDate()}</span>
-            {items.map((e) => (
-              <span key={e.air_start} className="cal-month-sxe">
-                {entryCode(e)}
-              </span>
-            ))}
+            {wd}
           </div>
-        )
-      })}
+        ))}
+      </div>
+      <div className="grid grid-cols-7">
+        {cells.map(({ day, inMonth }) => {
+          const items = entriesForDay(entries, day)
+          return (
+            <div
+              key={isoDay(day)}
+              className={`min-h-16 border-b border-r border-border p-1.5 last:border-r-0 ${
+                inMonth ? 'bg-surface' : 'bg-bg'
+              }`}
+              data-testid={`calendar-month-cell-${isoDay(day)}`}
+            >
+              <span
+                className={`text-xs font-semibold ${
+                  inMonth ? 'text-text-muted' : 'text-text-muted/60'
+                }`}
+              >
+                {day.getDate()}
+              </span>
+              {items.map((e) => (
+                <span
+                  key={e.air_start}
+                  className="mt-0.5 block truncate rounded bg-surface-raised px-1 py-0.5 text-2xs text-text"
+                >
+                  {entryCode(e)}
+                </span>
+              ))}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -445,9 +495,15 @@ export function CalendarPage({ kind = 'all' }: { kind?: CalendarFilter }) {
         </div>
       )}
 
-      {/* Week strip: Sun–Sat + Today (chrome, always shown). */}
-      <div className="cal-weekstrip" data-testid="calendar-weekstrip">
-        <button type="button" className="tb-btn" data-testid="calendar-today" onClick={() => setSelected(new Date())}>
+      {/* Week strip: Sun–Sat + Today (chrome, always shown). #154: restyled
+          onto the token system (the cal-weekstrip class had no CSS). */}
+      <div className="flex flex-wrap items-center gap-1.5" data-testid="calendar-weekstrip">
+        <button
+          type="button"
+          className="rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-semibold text-text hover:bg-surface-raised"
+          data-testid="calendar-today"
+          onClick={() => setSelected(new Date())}
+        >
           Today
         </button>
         {WEEKDAYS.map((wd, i) => {
@@ -458,12 +514,16 @@ export function CalendarPage({ kind = 'all' }: { kind?: CalendarFilter }) {
             <button
               key={wd}
               type="button"
-              className={`tb-btn${isSel ? ' tb-active' : ''}`}
+              className={`rounded-md border px-2 py-1.5 text-xs ${
+                isSel
+                  ? 'border-accent bg-accent font-semibold text-text'
+                  : 'border-border bg-surface text-text-muted hover:bg-surface-raised'
+              }`}
               data-testid={`calendar-day-${wd.toLowerCase()}`}
               onClick={() => setSelected(day)}
             >
               <span>{wd}</span>
-              <span className="dim">{day.getDate()}</span>
+              <span className="ml-1">{day.getDate()}</span>
             </button>
           )
         })}

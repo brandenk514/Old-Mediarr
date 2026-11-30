@@ -7,7 +7,7 @@ import type {
   MetadataSourceSettings,
   ProviderAttempt,
 } from '../../../api/types'
-import { SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
 
 // MetadataSourceSection is the P5.7 section of the P5 settings shell: the
 // ordered provider chain per library kind (keyed primary first, keyless
@@ -172,15 +172,18 @@ export function MetadataSourceSection() {
         hint="Runs a live search through the saved chain (unsaved edits are not included)."
         testId="ms-search-card"
       >
-        <select value={qKind} onChange={(e) => setQKind(e.target.value as MediaKind)} data-testid="ms-search-kind">
-          {KINDS.map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="ms-search-query">Query</label>
-        <input id="ms-search-query" value={query} onChange={(e) => setQuery(e.target.value)} data-testid="ms-search-query" />
+        <FormRow label="Kind" htmlFor="ms-search-kind">
+          <select id="ms-search-kind" value={qKind} onChange={(e) => setQKind(e.target.value as MediaKind)} data-testid="ms-search-kind">
+            {KINDS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Query" htmlFor="ms-search-query">
+          <input id="ms-search-query" value={query} onChange={(e) => setQuery(e.target.value)} data-testid="ms-search-query" />
+        </FormRow>
         <button onClick={runChain} disabled={searching || query.trim() === ''} data-testid="ms-search-run">
           {searching ? 'Searching…' : 'Run search'}
         </button>

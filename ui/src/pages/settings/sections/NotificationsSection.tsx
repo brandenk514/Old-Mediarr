@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError, client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { NotificationSink } from '../../../api/types'
-import { SaveError, SectionCard, SectionError, useSubmit } from './shared'
+import { SaveError, SectionCard, SectionError, useSubmit, FormRow } from './shared'
 
 // Prowlarr PR4: the sink kinds the server accepts.
 const SINK_KINDS: NotificationSink['kind'][] = ['webhook', 'plex', 'jellyfin', 'emby']
@@ -203,60 +203,64 @@ export function NotificationsSection() {
       {formOpen && (
         <div className="card" style={{ marginTop: '0.75rem' }} data-testid="notif-form">
           <h3>{editingId != null ? 'Edit notification' : 'Add notification'}</h3>
-          <label htmlFor="notif-name">Name</label>
-          <input id="notif-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="notif-f-name" />
-          <label htmlFor="notif-kind">Kind</label>
-          <select
-            id="notif-kind"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as NotificationSink['kind'])}
-            data-testid="notif-f-kind"
-          >
-            {SINK_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="notif-url">URL</label>
-          <input id="notif-url" value={url} onChange={(e) => setUrl(e.target.value)} data-testid="notif-f-url" />
+          <FormRow label="Name" htmlFor="notif-name">
+            <input id="notif-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="notif-f-name" />
+          </FormRow>
+          <FormRow label="Kind" htmlFor="notif-kind">
+            <select
+              id="notif-kind"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as NotificationSink['kind'])}
+              data-testid="notif-f-kind"
+            >
+              {SINK_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </FormRow>
+          <FormRow label="URL" htmlFor="notif-url">
+            <input id="notif-url" value={url} onChange={(e) => setUrl(e.target.value)} data-testid="notif-f-url" />
+          </FormRow>
           {kind === 'plex' && (
-            <>
-              <label htmlFor="notif-section">Plex library section ID (blank = root refresh)</label>
+            <FormRow label="Plex library section ID (blank = root refresh)" htmlFor="notif-section">
               <input
                 id="notif-section"
                 value={sectionId}
                 onChange={(e) => setSectionId(e.target.value)}
                 data-testid="notif-f-section"
               />
-            </>
+            </FormRow>
           )}
-          <label htmlFor="notif-token">Token {editingId != null ? '(blank to keep)' : ''}</label>
-          <input
-            id="notif-token"
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder={editingId != null ? '••••••••' : ''}
-            data-testid="notif-f-token"
-          />
-          <label htmlFor="notif-user-agent">User-Agent (blank = mediarr default)</label>
-          <input
-            id="notif-user-agent"
-            value={userAgent}
-            onChange={(e) => setUserAgent(e.target.value)}
-            data-testid="notif-f-user-agent"
-          />
-          <label className="check" htmlFor="notif-enabled">
+          <FormRow label={editingId != null ? 'Token (blank to keep)' : 'Token'} htmlFor="notif-token">
+            <input
+              id="notif-token"
+              type="password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder={editingId != null ? '••••••••' : ''}
+              data-testid="notif-f-token"
+            />
+          </FormRow>
+          <FormRow label="User-Agent (blank = mediarr default)" htmlFor="notif-user-agent">
+            <input
+              id="notif-user-agent"
+              value={userAgent}
+              onChange={(e) => setUserAgent(e.target.value)}
+              data-testid="notif-f-user-agent"
+            />
+          </FormRow>
+          <FormRow label="Enabled" htmlFor="notif-enabled">
             <input
               id="notif-enabled"
               type="checkbox"
+              className="h-5 w-5 p-0"
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
               data-testid="notif-f-enabled"
             />
-            Enabled
-          </label>
+          </FormRow>
           <SaveError error={saveError} testId="notif-form-error" />
           <button onClick={handleSave} disabled={saving || !name.trim() || !url} data-testid="notif-save">
             {saving ? 'Saving…' : editingId != null ? 'Save changes' : 'Add notification'}

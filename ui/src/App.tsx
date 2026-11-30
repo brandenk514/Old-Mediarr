@@ -29,10 +29,7 @@ import { CalendarPage } from './pages/Calendar'
 import { ActivityPage } from './pages/activity/Activity'
 import { WantedPage } from './pages/wanted/Wanted'
 import { SystemPage } from './pages/system/System'
-import { IndexerHubPage } from './pages/indexers/IndexerHub'
-import { IndexerStatsPage } from './pages/indexers/IndexerStats'
-import { ReleaseSearchPage } from './pages/indexers/ReleaseSearch'
-import { SearchHistoryPage } from './pages/indexers/SearchHistory'
+import { IndexerSettingsShell } from './pages/indexers/IndexerSettings'
 import { GlobalSearchPage } from './pages/GlobalSearch'
 
 // App is the route table. /login is public; everything else requires a valid
@@ -127,10 +124,13 @@ export default function App() {
             (#116) is the fixed eight sections, and Wanted is not one of them). */}
         <Route path={PATHS.wantedMissing} element={<WantedPage tab="missing" />} />
         <Route path={PATHS.wantedCutoff} element={<WantedPage tab="cutoff" />} />
-        {/* Prowlarr: manual search + query history (Indexers sub-links in the
-            v0.4.0 sidebar; /indexers/stats is static; there is no
-            /indexers/:id deep route). */}
-        <Route path={PATHS.search} element={<ReleaseSearchPage />} />
+        {/* Prowlarr: manual search + query history. #154: every hub route
+            renders under the settings tab row (the Indexers hub is a
+            first-class Settings tab); the routes themselves are unchanged
+            so deep links and the rail sub-links keep working.
+            /indexers/stats is static; there is no /indexers/:id deep
+            route. */}
+        <Route path={PATHS.search} element={<IndexerSettingsShell />} />
         {/* Global cross-kind search (issue #117): the top-bar global search
             lands here with ?q= in the URL. The static /search/all ranks
             above nothing conflicting — PATHS.search (/search) is an exact
@@ -139,9 +139,9 @@ export default function App() {
         {/* #118: the unified cross-kind Discover page (the default
             landing; the rail's Discover section links here). */}
         <Route path={PATHS.discover} element={<DiscoverPage />} />
-        <Route path={PATHS.history} element={<SearchHistoryPage />} />
-        <Route path={PATHS.indexerStats} element={<IndexerStatsPage />} />
-        <Route path={PATHS.indexers} element={<IndexerHubPage />} />
+        <Route path={PATHS.history} element={<IndexerSettingsShell />} />
+        <Route path={PATHS.indexerStats} element={<IndexerSettingsShell />} />
+        <Route path={PATHS.indexers} element={<IndexerSettingsShell />} />
         {/* Settings IA (13 sections; default section is media-management). */}
         <Route path={PATHS.settings} element={<Navigate to="/settings/media-management" replace />} />
         <Route path={PATHS.settingsSection} element={<SettingsShell />} />

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { ImportList, ImportListsSettings, ImportRunResult } from '../../../api/types'
-import { SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
+import { SectionCard, FormRow, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
 
 // ImportListsSection is the import-lists section of the P5 settings shell:
 // the Trakt list and Sonarr-instance bridge configs, the Radarr R5b drop-in
@@ -139,15 +139,16 @@ export function ImportListsSection() {
         hint="Trakt lists, Sonarr instances, and Radarr instances (drop-in bridges). Dry-run reports what would be added without touching the libraries."
         testId="import-lists-card"
       >
-        <label className="check">
+        <FormRow label="dry run (report only, add nothing)" htmlFor="il-dry-run">
           <input
+            id="il-dry-run"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={dryRun}
             onChange={(e) => setDryRun(e.target.checked)}
             data-testid="il-dry-run"
           />
-          dry run (report only, add nothing)
-        </label>
+        </FormRow>
         {lists.map((l) => (
           <div className="subform" key={l.id} data-testid={`il-item-${l.id}`}>
             <Badge testId={`il-kind-${l.id}`}>
@@ -212,21 +213,20 @@ export function ImportListsSection() {
       </SectionCard>
 
       <SectionCard title={editId !== null ? `Edit list ${editId}` : 'Add an import list'} testId="il-add-card">
-        <label htmlFor="il-new-name">Name</label>
-        <input id="il-new-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="il-new-name" />
-        <label htmlFor="il-new-kind">Source</label>
-        <select id="il-new-kind" value={kind} onChange={(e) => setKind(e.target.value as never)} data-testid="il-new-kind">
-          {LIST_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </select>
+        <FormRow label="Name" htmlFor="il-new-name">
+          <input id="il-new-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="il-new-name" />
+        </FormRow>
+        <FormRow label="Source" htmlFor="il-new-kind">
+          <select id="il-new-kind" value={kind} onChange={(e) => setKind(e.target.value as never)} data-testid="il-new-kind">
+            {LIST_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </FormRow>
         {kind !== 'radarr' && (
-          <>
-            <label htmlFor="il-new-url">
-              {kind === 'trakt' ? 'Trakt list URL' : 'Sonarr instance base URL'}
-            </label>
+          <FormRow label={kind === 'trakt' ? 'Trakt list URL' : 'Sonarr instance base URL'} htmlFor="il-new-url">
             <input
               id="il-new-url"
               value={url}
@@ -234,39 +234,44 @@ export function ImportListsSection() {
               placeholder={kind === 'trakt' ? 'https://trakt.tv/users/u/lists/slug' : 'http://sonarr.local:8989'}
               data-testid="il-new-url"
             />
-          </>
+          </FormRow>
         )}
         {kind === 'radarr' && (
           <>
             {/* Radarr R5b: the drop-in bridge points at a Radarr instance by
                 host+port; the stock port is pre-filled when left blank. */}
-            <label htmlFor="il-new-host">Radarr host</label>
-            <input
-              id="il-new-host"
-              value={host}
-              onChange={(e) => setHost(e.target.value)}
-              placeholder="radarr.home.lan"
-              data-testid="il-new-host"
-            />
-            <label htmlFor="il-new-port">Port</label>
-            <input
-              id="il-new-port"
-              type="number"
-              value={port}
-              onChange={(e) => setPort(e.target.value)}
-              placeholder={String(RADARR_DEFAULT_PORT)}
-              data-testid="il-new-port"
-            />
+            <FormRow label="Radarr host" htmlFor="il-new-host">
+              <input
+                id="il-new-host"
+                value={host}
+                onChange={(e) => setHost(e.target.value)}
+                placeholder="radarr.home.lan"
+                data-testid="il-new-host"
+              />
+            </FormRow>
+            <FormRow label="Port" htmlFor="il-new-port">
+              <input
+                id="il-new-port"
+                type="number"
+                value={port}
+                onChange={(e) => setPort(e.target.value)}
+                placeholder={String(RADARR_DEFAULT_PORT)}
+                data-testid="il-new-port"
+              />
+            </FormRow>
           </>
         )}
         {kind !== 'trakt' && (
-          <label htmlFor="il-new-key">
-            {kind === 'radarr' ? 'Radarr API key' : 'API key'}{' '}
-            {editId !== null && lists.find((l) => l.id === editId)?.api_key_set ? '(stored — blank to keep)' : ''}
-          </label>
-        )}
-        {kind !== 'trakt' && (
-          <input id="il-new-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} data-testid="il-new-key" />
+          <FormRow
+            label={`${kind === 'radarr' ? 'Radarr API key' : 'API key'}${
+              editId !== null && lists.find((l) => l.id === editId)?.api_key_set
+                ? ' (stored — blank to keep)'
+                : ''
+            }`}
+            htmlFor="il-new-key"
+          >
+            <input id="il-new-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} data-testid="il-new-key" />
+          </FormRow>
         )}
         <div>
           <button className="ghost" onClick={submitDraft} data-testid="il-add">

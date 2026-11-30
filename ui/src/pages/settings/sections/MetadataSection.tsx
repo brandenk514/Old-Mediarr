@@ -3,7 +3,7 @@ import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { MediaKind, MetadataConsumer, MetadataSettings } from '../../../api/types'
 import type { components } from '../../../api/types.gen'
-import { SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, SaveError, useSectionDoc, useSubmit } from './shared'
 
 // MetadataSection is the metadata section of the P5 settings shell: the
 // metadata file writer options (NFO sidecars + subtitles on import/refresh,
@@ -96,113 +96,117 @@ export function MetadataSection() {
       hint="What the metadata file writer produces on import and refresh. NFO sidecars are generated next to each imported file."
       testId="metadata-card"
     >
-      <label className="check" htmlFor="md-nfo">
+      <FormRow label="Generate .nfo sidecars" htmlFor="md-nfo">
         <input
           id="md-nfo"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={generateNfo}
           onChange={(e) => setGenerateNfo(e.target.checked)}
           data-testid="md-nfo"
         />
-        Generate .nfo sidecars
-      </label>
-      <label className="check" htmlFor="md-subs">
+      </FormRow>
+      <FormRow label="Fetch sidecar subtitles" htmlFor="md-subs">
         <input
           id="md-subs"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={generateSubtitles}
           onChange={(e) => setGenerateSubtitles(e.target.checked)}
           data-testid="md-subs"
         />
-        Fetch sidecar subtitles
-      </label>
-      <label htmlFor="md-lang">Language</label>
-      <input id="md-lang" value={language} onChange={(e) => setLanguage(e.target.value)} data-testid="md-lang" />
+      </FormRow>
+      <FormRow label="Language" htmlFor="md-lang">
+        <input id="md-lang" value={language} onChange={(e) => setLanguage(e.target.value)} data-testid="md-lang" />
+      </FormRow>
       <div data-testid="md-kinds">
         {KINDS.map((k) => (
-          <label className="check" key={k}>
+          <FormRow key={k} label={k} htmlFor={`md-kind-${k}`}>
             <input
+              id={`md-kind-${k}`}
               type="checkbox"
+              className="h-5 w-5 p-0"
               checked={kinds[k] ?? false}
               onChange={(e) => setKinds((ks) => ({ ...ks, [k]: e.target.checked }))}
               data-testid={`md-kind-${k}`}
             />
-            {k}
-          </label>
+          </FormRow>
         ))}
       </div>
 
       <h4>Music metadata</h4>
-      <label className="check" htmlFor="md-tag-audio">
+      <FormRow label="Tag Audio Files with Metadata" htmlFor="md-tag-audio">
         <input
           id="md-tag-audio"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={tagAudioFiles}
           onChange={(e) => setTagAudioFiles(e.target.checked)}
           data-testid="md-tag-audio"
         />
-        Tag Audio Files with Metadata
-      </label>
-      <label className="check" htmlFor="md-scrub">
+      </FormRow>
+      <FormRow label="Scrub Existing Tags" htmlFor="md-scrub">
         <input
           id="md-scrub"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={scrubExistingTags}
           onChange={(e) => setScrubExistingTags(e.target.checked)}
           data-testid="md-scrub"
         />
-        Scrub Existing Tags
-      </label>
+      </FormRow>
       <h4>Metadata Consumers</h4>
       {consumers.length === 0 && <p className="dim small">No metadata consumers.</p>}
       <div data-testid="md-consumers">
         {consumers.map((c) => (
-          <label className="check" key={c.name} htmlFor={`md-consumer-${c.name}`}>
+          <FormRow key={c.name} label={c.name} htmlFor={`md-consumer-${c.name}`}>
             <input
               id={`md-consumer-${c.name}`}
               type="checkbox"
+              className="h-5 w-5 p-0"
               checked={c.enabled}
               onChange={(e) => toggleConsumer(c.name, e.target.checked)}
               data-testid={`md-consumer-${c.name}`}
             />
-            {c.name}
-          </label>
+          </FormRow>
         ))}
       </div>
 
       {/* Readarr B5: write tags to book files (e-book + a-book modes). */}
       <h4>Book tag writing</h4>
       <div data-testid="md-book-tag">
-        <label htmlFor="md-book-tag-type">Book tag type</label>
-        <select
-          id="md-book-tag-type"
-          value={bookTagWrite.book_tag_type}
-          onChange={(e) =>
-            setBookTagWrite({ ...bookTagWrite, book_tag_type: e.target.value as BookTagType })
-          }
-          data-testid="md-book-tag-type"
-        >
-          {BOOK_TAG_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="md-audio-tag-type">Audio tag type</label>
-        <select
-          id="md-audio-tag-type"
-          value={bookTagWrite.audio_tag_type}
-          onChange={(e) =>
-            setBookTagWrite({ ...bookTagWrite, audio_tag_type: e.target.value as AudioTagType })
-          }
-          data-testid="md-audio-tag-type"
-        >
-          {AUDIO_TAG_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+        <FormRow label="Book tag type" htmlFor="md-book-tag-type">
+          <select
+            id="md-book-tag-type"
+            value={bookTagWrite.book_tag_type}
+            onChange={(e) =>
+              setBookTagWrite({ ...bookTagWrite, book_tag_type: e.target.value as BookTagType })
+            }
+            data-testid="md-book-tag-type"
+          >
+            {BOOK_TAG_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </FormRow>
+        <FormRow label="Audio tag type" htmlFor="md-audio-tag-type">
+          <select
+            id="md-audio-tag-type"
+            value={bookTagWrite.audio_tag_type}
+            onChange={(e) =>
+              setBookTagWrite({ ...bookTagWrite, audio_tag_type: e.target.value as AudioTagType })
+            }
+            data-testid="md-audio-tag-type"
+          >
+            {AUDIO_TAG_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </FormRow>
       </div>
       {saved && (
         <Badge tone="success" testId="metadata-saved">

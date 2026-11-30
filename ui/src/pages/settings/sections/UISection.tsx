@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { UISettings } from '../../../api/types'
-import { SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
 
 // The UI section's default-view vocabulary (mirrors the server's enum).
 const DEFAULT_VIEWS = ['dashboard', 'calendar', 'queue', 'wanted', 'series', 'movies', 'artists', 'authors']
@@ -14,6 +14,7 @@ const THEMES: UISettings['theme'][] = ['auto', 'dark', 'light']
 // the date/time formatting options, plus the Lidarr L3 music bits — the
 // artist/album detail page's "Expand Items by Default" per release type, the
 // UI theme, and color-impaired contrast.
+// (#154: the fields are two-column FormRow rows — label left, control right.)
 export function UISection() {
   const { doc, loading, error, authLost, refresh } = useSectionDoc<UISettings>('ui')
 
@@ -82,123 +83,134 @@ export function UISection() {
 
   return (
     <SectionCard title="UI" hint="Interface preferences: where you land and how dates render." testId="ui-card">
-      <label htmlFor="ui-view">Default view</label>
-      <select id="ui-view" value={defaultView}        onChange={(e) => setDefaultView(e.target.value as UISettings['default_view'])} data-testid="ui-view">
-        {DEFAULT_VIEWS.map((v) => (
-          <option key={v} value={v}>
-            {v}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="ui-date">Date format</label>
-      <input id="ui-date" value={dateFormat} onChange={(e) => setDateFormat(e.target.value)} data-testid="ui-date" />
-      <label htmlFor="ui-time">Time format</label>
-      <select
-        id="ui-time"
-        value={timeFormat}
-        onChange={(e) => setTimeFormat(e.target.value as '24h' | '12h')}
-        data-testid="ui-time"
-      >
-        <option value="24h">24h</option>
-        <option value="12h">12h</option>
-      </select>
-      <label htmlFor="ui-items">Items per page</label>
-      <input
-        id="ui-items"
-        type="number"
-        value={itemsPerPage}
-        onChange={(e) => setItemsPerPage(e.target.value)}
-        data-testid="ui-items"
-      />
+      <FormRow label="Default view" htmlFor="ui-view">
+        <select
+          id="ui-view"
+          value={defaultView}
+          onChange={(e) => setDefaultView(e.target.value as UISettings['default_view'])}
+          data-testid="ui-view"
+        >
+          {DEFAULT_VIEWS.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </FormRow>
+      <FormRow label="Date format" htmlFor="ui-date">
+        <input id="ui-date" value={dateFormat} onChange={(e) => setDateFormat(e.target.value)} data-testid="ui-date" />
+      </FormRow>
+      <FormRow label="Time format" htmlFor="ui-time">
+        <select
+          id="ui-time"
+          value={timeFormat}
+          onChange={(e) => setTimeFormat(e.target.value as '24h' | '12h')}
+          data-testid="ui-time"
+        >
+          <option value="24h">24h</option>
+          <option value="12h">12h</option>
+        </select>
+      </FormRow>
+      <FormRow label="Items per page" htmlFor="ui-items">
+        <input
+          id="ui-items"
+          type="number"
+          value={itemsPerPage}
+          onChange={(e) => setItemsPerPage(e.target.value)}
+          data-testid="ui-items"
+        />
+      </FormRow>
 
       <h4>Expand Items by Default</h4>
       <p className="dim small">
         The artist/album detail page starts with these item types expanded.
       </p>
       <div data-testid="ui-expand">
-        <label className="check" htmlFor="ui-expand-albums">
+        <FormRow label="Albums" htmlFor="ui-expand-albums">
           <input
             id="ui-expand-albums"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={expandAlbums}
             onChange={(e) => setExpandAlbums(e.target.checked)}
             data-testid="ui-expand-albums"
           />
-          Albums
-        </label>
-        <label className="check" htmlFor="ui-expand-eps">
+        </FormRow>
+        <FormRow label="EPs" htmlFor="ui-expand-eps">
           <input
             id="ui-expand-eps"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={expandEps}
             onChange={(e) => setExpandEps(e.target.checked)}
             data-testid="ui-expand-eps"
           />
-          EPs
-        </label>
-        <label className="check" htmlFor="ui-expand-singles">
+        </FormRow>
+        <FormRow label="Singles" htmlFor="ui-expand-singles">
           <input
             id="ui-expand-singles"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={expandSingles}
             onChange={(e) => setExpandSingles(e.target.checked)}
             data-testid="ui-expand-singles"
           />
-          Singles
-        </label>
-        <label className="check" htmlFor="ui-expand-broadcast">
+        </FormRow>
+        <FormRow label="Broadcast" htmlFor="ui-expand-broadcast">
           <input
             id="ui-expand-broadcast"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={expandBroadcast}
             onChange={(e) => setExpandBroadcast(e.target.checked)}
             data-testid="ui-expand-broadcast"
           />
-          Broadcast
-        </label>
-        <label className="check" htmlFor="ui-expand-other">
+        </FormRow>
+        <FormRow label="Other" htmlFor="ui-expand-other">
           <input
             id="ui-expand-other"
             type="checkbox"
+            className="h-5 w-5 p-0"
             checked={expandOther}
             onChange={(e) => setExpandOther(e.target.checked)}
             data-testid="ui-expand-other"
           />
-          Other
-        </label>
+        </FormRow>
       </div>
-      <label htmlFor="ui-theme">Theme</label>
-      <select
-        id="ui-theme"
-        value={theme}
-        onChange={(e) => setTheme(e.target.value as UISettings['theme'])}
-        data-testid="ui-theme"
-      >
-        {THEMES.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
-      <label className="check" htmlFor="ui-color-impaired">
+      <FormRow label="Theme" htmlFor="ui-theme">
+        <select
+          id="ui-theme"
+          value={theme}
+          onChange={(e) => setTheme(e.target.value as UISettings['theme'])}
+          data-testid="ui-theme"
+        >
+          {THEMES.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </FormRow>
+      <FormRow label="Color-Impaired Mode" htmlFor="ui-color-impaired">
         <input
           id="ui-color-impaired"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={colorImpaired}
           onChange={(e) => setColorImpaired(e.target.checked)}
           data-testid="ui-color-impaired"
         />
-        Color-Impaired Mode
-      </label>
+      </FormRow>
       {/* Prowlarr PR4: the UI language (BCP-47 tag). */}
-      <label htmlFor="ui-language">Language</label>
-      <input
-        id="ui-language"
-        value={language}
-        onChange={(e) => setLanguage(e.target.value)}
-        placeholder="en"
-        data-testid="ui-language"
-      />
+      <FormRow label="Language" htmlFor="ui-language">
+        <input
+          id="ui-language"
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+          placeholder="en"
+          data-testid="ui-language"
+        />
+      </FormRow>
       {saved && (
         <Badge tone="success" testId="ui-saved">
           Saved

@@ -1,6 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { SettingsLayout } from '../../components/ui'
-import { SidebarItem } from '../../components/primitives'
+import { TabRow, type TabDef } from '../../components/primitives'
 import { GeneralSection } from './sections/GeneralSection'
 import { UISection } from './sections/UISection'
 import { QualitySection } from './sections/QualitySection'
@@ -46,6 +45,42 @@ export const SETTINGS_SECTIONS: { slug: string; label: string }[] = [
   { slug: 'tags', label: 'Tags' },
   { slug: 'general', label: 'General' },
   { slug: 'ui', label: 'UI' },
+]
+
+// #154: the in-page section sidebar is a horizontal tab row (the Seerr
+// SettingsTabs treatment), and the first-class Indexers hub — the rail
+// entry the shell issue #148 removed — lands in the row as a new tab. The
+// hub tab owns the hub routes: /indexers and /indexers/stats (prefix), and
+// the two bare routes the rail sub-links point at, /search and /history
+// (exact: /search/all is the global search page, not the hub).
+export const INDEXER_HUB_SLUG = 'indexers-hub'
+export const INDEXER_HUB_BASES = ['/search', '/history', '/indexers']
+
+// activeSettingsTab maps a pathname to the active tab slug: a settings
+// section, the Indexers hub on the hub routes, or null when a
+// /settings/:slug path names a section that does not exist (the P5
+// "Unknown section" state; the tab row simply has no active tab).
+export function activeSettingsTab(pathname: string): string | null {
+  if (pathname === '/settings') return 'media-management'
+  if (pathname.startsWith('/settings/')) {
+    const slug = pathname.split('/')[2]
+    return SETTINGS_SECTIONS.some((s) => s.slug === slug) ? slug : null
+  }
+  if (
+    INDEXER_HUB_BASES.some(
+      (b) => pathname === b || (b === '/indexers' && pathname.startsWith(`${b}/`)),
+    )
+  ) {
+    return INDEXER_HUB_SLUG
+  }
+  return 'media-management'
+}
+
+// The settings tab model (#154): the Indexers hub tab first, then the 16
+// section tabs in SETTINGS_SECTIONS order.
+export const SETTINGS_TABS: TabDef[] = [
+  { slug: INDEXER_HUB_SLUG, label: 'Indexers', to: '/indexers' },
+  ...SETTINGS_SECTIONS.map((s) => ({ slug: s.slug, label: s.label, to: `/settings/${s.slug}` })),
 ]
 
 // renderSection maps a slug to its P5 section component. All 15 sections
@@ -100,33 +135,37 @@ function renderSection(slug: string) {
   }
 }
 
-// SettingsShell is the settings IA: a left section nav + a content pane,
-// framed by the shared SettingsLayout. The default section (media-management)
-// matches the P1 e2e contract. (#122: the nav rows are the #115 SidebarItem
-// primitive and the page title rides the page-head of the new views — 24px
-// is the token scale's page-title size.)
+// SettingsShell is the settings IA (#154): a page header, a horizontal
+// tab row (every section + the Indexers hub), and the active section's
+// form. The default section (media-management) matches the P1 e2e
+// contract.
 export function SettingsShell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const current = pathname.split('/')[2] || 'media-management'
-  const label = SETTINGS_SECTIONS.find((s) => s.slug === current)?.label ?? 'Settings'
+  const current = activeSettingsTab(pathname)
 
   return (
-    <SettingsLayout
-      nav={SETTINGS_SECTIONS.map((s) => (
-        <SidebarItem
-          key={s.slug}
-          label={s.label}
-          active={s.slug === current}
-          onClick={() => navigate(`/settings/${s.slug}`)}
-          testId={`settings-nav-${s.slug}`}
-        />
-      ))}
-    >
+    <div data-testid="settings-shell">
       <div className="page-head">
-        <h2>{label}</h2>
+        <h2>Settings</h2>
       </div>
-      {renderSection(current)}
-    </SettingsLayout>
+      <TabRow
+        tabs={SETTINGS_TABS}
+        activeSlug={current ?? ''}
+        onNavigate={(to) => navigate(to)}
+        ariaLabel="Settings sections"
+        testIdPrefix="settings-nav"
+      />
+      <div style={{ minWidth: 0 }}>
+        {current === null ? (
+          <div className="empty-state" data-testid={`settings-empty-${pathname.split('/')[2]}`}>
+            <h3>Unknown section</h3>
+            <p>This settings section does not exist.</p>
+          </div>
+        ) : (
+          renderSection(current)
+        )}
+      </div>
+    </div>
   )
 }

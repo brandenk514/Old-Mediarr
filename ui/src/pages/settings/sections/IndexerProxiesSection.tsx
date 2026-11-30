@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ApiError, client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { IndexerProxy, TagsSettings } from '../../../api/types'
-import { SaveError, SectionCard, SectionError, useSubmit } from './shared'
+import { SaveError, SectionCard, SectionError, useSubmit, FormRow } from './shared'
 import { Link } from 'react-router-dom'
 
 // IndexerProxiesSection is the Prowlarr PR4 "Indexer Proxies" section (the
@@ -212,46 +212,58 @@ export function IndexerProxiesSection() {
       {formOpen && (
         <div className="card" style={{ marginTop: '0.75rem' }} data-testid="prox-form">
           <h3>{editingId != null ? 'Edit proxy' : 'Add proxy'}</h3>
-          <label htmlFor="prox-name">Name</label>
-          <input id="prox-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="prox-f-name" />
-          <label htmlFor="prox-url">URL</label>
-          <input
-            id="prox-url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="http://flaresolverr:8191"
-            data-testid="prox-f-url"
-          />
-          <label htmlFor="prox-username">Username</label>
-          <input
-            id="prox-username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            data-testid="prox-f-username"
-          />
-          <label htmlFor="prox-password">Password {editingId != null ? '(blank to keep)' : ''}</label>
-          <input
-            id="prox-password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={editingId != null ? '••••••••' : ''}
-            data-testid="prox-f-password"
-          />
-          <label>Tags (indexers carrying a matching tag are routed here)</label>
+          <FormRow label="Name" htmlFor="prox-name">
+            <input id="prox-name" value={name} onChange={(e) => setName(e.target.value)} data-testid="prox-f-name" />
+          </FormRow>
+          <FormRow label="URL" htmlFor="prox-url">
+            <input
+              id="prox-url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="http://flaresolverr:8191"
+              data-testid="prox-f-url"
+            />
+          </FormRow>
+          <FormRow label="Username" htmlFor="prox-username">
+            <input
+              id="prox-username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              data-testid="prox-f-username"
+            />
+          </FormRow>
+          <FormRow label={editingId != null ? 'Password (blank to keep)' : 'Password'} htmlFor="prox-password">
+            <input
+              id="prox-password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={editingId != null ? '••••••••' : ''}
+              data-testid="prox-f-password"
+            />
+          </FormRow>
+          <p className="mt-4 text-sm font-semibold text-text-muted">
+            Tags (indexers carrying a matching tag are routed here)
+          </p>
           <div data-testid="prox-f-tags">
             {tagLabels.length === 0 ? (
               <p className="dim small">No tags defined yet — create tags in the Tags section to enable routing.</p>
             ) : (
               tagLabels.map((label) => (
-                <label className="check" key={label} data-testid={`prox-tag-${label}`}>
+                <FormRow
+                  key={label}
+                  label={label}
+                  labelTestId={`prox-tag-${label}`}
+                  htmlFor={`prox-tag-input-${label}`}
+                >
                   <input
+                    id={`prox-tag-input-${label}`}
                     type="checkbox"
+                    className="h-5 w-5 p-0"
                     checked={tags.includes(label)}
                     onChange={() => toggleTag(label)}
                   />
-                  {label}
-                </label>
+                </FormRow>
               ))
             )}
           </div>

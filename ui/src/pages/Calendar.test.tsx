@@ -336,6 +336,38 @@ function mockUnified(tv: CalendarEntry[], movie: CalendarEntry[], music: Calenda
   })
 }
 
+// #154: the calendar is restyled onto the design-system tokens (pills,
+// cards, token colors). The legacy cal-* palette classes are gone — the
+// testids are the stable contract, the tokens are the styling system.
+describe('CalendarPage token restyle (#154)', () => {
+  it('renders the week view on the token system (no legacy cal-* classes)', async () => {
+    mockTvOnlyFixtures()
+    renderPage()
+    const week = await screen.findByTestId('calendar-week')
+    expect(week.outerHTML).not.toMatch(/\bcal-[a-z-]+/)
+  })
+
+  it('renders the month view on the token system (no legacy cal-* classes)', async () => {
+    const user = userEvent.setup()
+    mockTvOnlyFixtures()
+    renderPage()
+    await screen.findByTestId('calendar-week')
+    await user.click(screen.getByTestId('calendar-view-month'))
+    const month = await screen.findByTestId('calendar-month')
+    expect(month.outerHTML).not.toMatch(/\bcal-[a-z-]+/)
+  })
+
+  it('renders the agenda view on the token system (no legacy cal-* classes)', async () => {
+    const user = userEvent.setup()
+    mockTvOnlyFixtures()
+    renderPage()
+    await screen.findByTestId('calendar-week')
+    await user.click(screen.getByTestId('calendar-view-agenda'))
+    const agenda = await screen.findByTestId('calendar-agenda')
+    expect(agenda.outerHTML).not.toMatch(/\bcal-[a-z-]+/)
+  })
+})
+
 describe('CalendarPage unified (issue #121)', () => {
   it('merged default view shows tv + movie + music rows sorted by air start', async () => {
     const user = userEvent.setup()
@@ -348,7 +380,7 @@ describe('CalendarPage unified (issue #121)', () => {
     expect(rows).toHaveLength(3)
     // Across kinds the rows are ordered by air start: movie (11-04), tv
     // (11-05), music (11-06) — even though the fan-out returns tv first.
-    expect(rows.map((r) => r.querySelector('.cal-ep-show')?.textContent)).toEqual([
+    expect(rows.map((r) => r.querySelector('[data-testid="calendar-episode-show"]')?.textContent)).toEqual([
       'Dune: Part Three',
       'Severance',
       'A Moon Shaped Pool',

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { client } from '../../../api/client'
 import { Badge } from '../../../components/primitives'
 import type { GeneralSettings } from '../../../api/types'
-import { SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
+import { FormRow, SectionCard, SectionError, useSectionDoc, useSubmit } from './shared'
 
 // Prowlarr PR4: the log verbosity levels the server accepts.
 const LOG_LEVELS: GeneralSettings['log_level'][] = ['debug', 'info', 'warn', 'error']
@@ -11,7 +11,9 @@ const LOG_LEVELS: GeneralSettings['log_level'][] = ['debug', 'info', 'warn', 'er
 // port / base URL / SSL and the auth toggles, plus the Prowlarr PR4 security
 // + operations block (allowed hosts, certificate validation, outbound HTTP
 // proxy, log level, analytics opt-out). It is reconciled with the
-// env-based boot config — values apply at the next boot (the hint says so).
+// env-based boot config — values apply at the next boot (the hints say so).
+// (#154: the fields are two-column FormRow rows — label + helper text
+// left, control right.)
 export function GeneralSection() {
   const { doc, loading, error, authLost, refresh } = useSectionDoc<GeneralSettings>('general')
 
@@ -79,104 +81,119 @@ export function GeneralSection() {
       hint="App-level settings. These are reconciled with the boot config and take effect on the next start."
       testId="general-card"
     >
-      <label htmlFor="gen-host">Host</label>
-      <input id="gen-host" value={host} onChange={(e) => setHost(e.target.value)} data-testid="gen-host" />
-      <label htmlFor="gen-port">Port</label>
-      <input
-        id="gen-port"
-        type="number"
-        value={port}
-        onChange={(e) => setPort(e.target.value)}
-        data-testid="gen-port"
-      />
-      <label htmlFor="gen-base">Base URL</label>
-      <input id="gen-base" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} data-testid="gen-base" />
-      <label className="check" htmlFor="gen-ssl">
+      <FormRow label="Host" htmlFor="gen-host">
+        <input id="gen-host" value={host} onChange={(e) => setHost(e.target.value)} data-testid="gen-host" />
+      </FormRow>
+      <FormRow label="Port" htmlFor="gen-port">
+        <input
+          id="gen-port"
+          type="number"
+          value={port}
+          onChange={(e) => setPort(e.target.value)}
+          data-testid="gen-port"
+        />
+      </FormRow>
+      <FormRow label="Base URL" htmlFor="gen-base">
+        <input id="gen-base" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} data-testid="gen-base" />
+      </FormRow>
+      <FormRow label="Use SSL" htmlFor="gen-ssl">
         <input
           id="gen-ssl"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={ssl}
           onChange={(e) => setSsl(e.target.checked)}
           data-testid="gen-ssl"
         />
-        Use SSL
-      </label>
-      <label className="check" htmlFor="gen-auth">
+      </FormRow>
+      <FormRow label="Auth enabled" htmlFor="gen-auth">
         <input
           id="gen-auth"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={authEnabled}
           onChange={(e) => setAuthEnabled(e.target.checked)}
           data-testid="gen-auth"
         />
-        Auth enabled
-      </label>
-      <label className="check" htmlFor="gen-pin">
+      </FormRow>
+      <FormRow label="Auth pinning (require a token)" htmlFor="gen-pin">
         <input
           id="gen-pin"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={authPinning}
           onChange={(e) => setAuthPinning(e.target.checked)}
           data-testid="gen-pin"
         />
-        Auth pinning (require a token)
-      </label>
+      </FormRow>
 
       {/* Prowlarr PR4: security + operations. The restart-hinted fields apply
           on the next start, like the rest of the boot-reconciled document. */}
       <h4>Security</h4>
-      <label htmlFor="gen-allowed-hosts">Allowed hosts</label>
-      <p className="dim small">Comma-separated hostnames the server may be reached on; empty = no restriction.</p>
-      <input
-        id="gen-allowed-hosts"
-        value={allowedHosts}
-        onChange={(e) => setAllowedHosts(e.target.value)}
-        placeholder="media.local, 192.168.1.50"
-        data-testid="gen-allowed-hosts"
-      />
-      <label className="check" htmlFor="gen-cert-validation">
+      <FormRow
+        label="Allowed hosts"
+        htmlFor="gen-allowed-hosts"
+        hint="Comma-separated hostnames the server may be reached on; empty = no restriction."
+      >
+        <input
+          id="gen-allowed-hosts"
+          value={allowedHosts}
+          onChange={(e) => setAllowedHosts(e.target.value)}
+          placeholder="media.local, 192.168.1.50"
+          data-testid="gen-allowed-hosts"
+        />
+      </FormRow>
+      <FormRow
+        label="Validate TLS certificates on outbound connections"
+        htmlFor="gen-cert-validation"
+      >
         <input
           id="gen-cert-validation"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={certValidation}
           onChange={(e) => setCertValidation(e.target.checked)}
           data-testid="gen-cert-validation"
         />
-        Validate TLS certificates on outbound connections
-      </label>
+      </FormRow>
 
       <h4>Network &amp; logging</h4>
-      <label htmlFor="gen-http-proxy">Outbound HTTP proxy (requires restart)</label>
-      <input
-        id="gen-http-proxy"
-        value={httpProxy}
-        onChange={(e) => setHttpProxy(e.target.value)}
-        placeholder="http://proxy:3128"
-        data-testid="gen-http-proxy"
-      />
-      <label htmlFor="gen-log-level">Log level (requires restart)</label>
-      <select
-        id="gen-log-level"
-        value={logLevel}
-        onChange={(e) => setLogLevel(e.target.value as GeneralSettings['log_level'])}
-        data-testid="gen-log-level"
+      <FormRow label="Outbound HTTP proxy (requires restart)" htmlFor="gen-http-proxy">
+        <input
+          id="gen-http-proxy"
+          value={httpProxy}
+          onChange={(e) => setHttpProxy(e.target.value)}
+          placeholder="http://proxy:3128"
+          data-testid="gen-http-proxy"
+        />
+      </FormRow>
+      <FormRow label="Log level (requires restart)" htmlFor="gen-log-level">
+        <select
+          id="gen-log-level"
+          value={logLevel}
+          onChange={(e) => setLogLevel(e.target.value as GeneralSettings['log_level'])}
+          data-testid="gen-log-level"
+        >
+          {LOG_LEVELS.map((l) => (
+            <option key={l} value={l}>
+              {l}
+            </option>
+          ))}
+        </select>
+      </FormRow>
+      <FormRow
+        label="Send anonymous usage analytics (opt-in; off by default)"
+        htmlFor="gen-analytics"
       >
-        {LOG_LEVELS.map((l) => (
-          <option key={l} value={l}>
-            {l}
-          </option>
-        ))}
-      </select>
-      <label className="check" htmlFor="gen-analytics">
         <input
           id="gen-analytics"
           type="checkbox"
+          className="h-5 w-5 p-0"
           checked={analytics}
           onChange={(e) => setAnalytics(e.target.checked)}
           data-testid="gen-analytics"
         />
-        Send anonymous usage analytics (opt-in; off by default)
-      </label>
+      </FormRow>
       {saved && (
         <Badge tone="success" testId="general-saved">
           Saved

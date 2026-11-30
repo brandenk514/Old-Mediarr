@@ -9,7 +9,7 @@ import type {
   MediaKind,
 } from '../../../api/types'
 import { Modal } from '../../../components/ui'
-import { SaveError, SectionCard, SectionError, useSubmit } from './shared'
+import { SaveError, SectionCard, SectionError, useSubmit, FormRow } from './shared'
 
 // DownloadClientsSection is the Prowlarr PR5 "Download Clients" section of the
 // P5 settings shell: the MULTI-client download-client list (one row per saved
@@ -279,77 +279,84 @@ export function DownloadClientsSection() {
             </>
           }
         >
-          <label htmlFor="dcl-name">Name</label>
-          <input
-            id="dcl-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. qBittorrent"
-            data-testid="dcl-f-name"
-          />
+          <FormRow label="Name" htmlFor="dcl-name">
+            <input
+              id="dcl-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. qBittorrent"
+              data-testid="dcl-f-name"
+            />
+          </FormRow>
 
-          <label htmlFor="dcl-kind">Kind</label>
-          <select
-            id="dcl-kind"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as ClientKind)}
-            data-testid="dcl-f-kind"
-          >
-            {CLIENT_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
+          <FormRow label="Kind" htmlFor="dcl-kind">
+            <select
+              id="dcl-kind"
+              value={kind}
+              onChange={(e) => setKind(e.target.value as ClientKind)}
+              data-testid="dcl-f-kind"
+            >
+              {CLIENT_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </FormRow>
 
-          <label htmlFor="dcl-enabled" className="check">
+          <FormRow label="Enabled" htmlFor="dcl-enabled">
             <input
               id="dcl-enabled"
               type="checkbox"
+              className="h-5 w-5 p-0"
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
               data-testid="dcl-f-enabled"
             />
-            Enabled
-          </label>
+          </FormRow>
 
-          <label htmlFor="dcl-base">Base URL</label>
-          <input
-            id="dcl-base"
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder={kind === 'sabnzbd' ? 'http://localhost:11111' : 'http://localhost:8080'}
-            data-testid="dcl-f-base"
-          />
+          <FormRow label="Base URL" htmlFor="dcl-base">
+            <input
+              id="dcl-base"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              placeholder={kind === 'sabnzbd' ? 'http://localhost:11111' : 'http://localhost:8080'}
+              data-testid="dcl-f-base"
+            />
+          </FormRow>
 
-          <label htmlFor="dcl-user">Username</label>
-          <input
-            id="dcl-user"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            data-testid="dcl-f-user"
-          />
+          <FormRow label="Username" htmlFor="dcl-user">
+            <input
+              id="dcl-user"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              data-testid="dcl-f-user"
+            />
+          </FormRow>
 
-          <label htmlFor="dcl-key">
-            API key {editingId != null && editingHasKey ? '(set — blank to keep)' : '(optional)'}
-          </label>
-          <input
-            id="dcl-key"
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder={editingId != null && editingHasKey ? '••••••••' : ''}
-            data-testid="dcl-f-key"
-          />
+          <FormRow
+            label={`API key ${editingId != null && editingHasKey ? '(set — blank to keep)' : '(optional)'}`}
+            htmlFor="dcl-key"
+          >
+            <input
+              id="dcl-key"
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder={editingId != null && editingHasKey ? '••••••••' : ''}
+              data-testid="dcl-f-key"
+            />
+          </FormRow>
 
-          <label htmlFor="dcl-dir">Complete directory (optional)</label>
-          <input
-            id="dcl-dir"
-            value={completeDir}
-            onChange={(e) => setCompleteDir(e.target.value)}
-            placeholder="blank = the server downloads dir"
-            data-testid="dcl-f-dir"
-          />
+          <FormRow label="Complete directory (optional)" htmlFor="dcl-dir">
+            <input
+              id="dcl-dir"
+              value={completeDir}
+              onChange={(e) => setCompleteDir(e.target.value)}
+              placeholder="blank = the server downloads dir"
+              data-testid="dcl-f-dir"
+            />
+          </FormRow>
 
           <SaveError error={saveError} testId="dcl-form-error" />
         </Modal>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ApiError, client } from '../../api/client'
-import { Badge, SidebarItem, type BadgeTone } from '../../components/primitives'
+import { Badge, TabRow, type BadgeTone, type TabDef } from '../../components/primitives'
 import type { DiskRoot, SystemAbout, SystemDisk, SystemHealth, SystemTasks, TaskInfo } from '../../api/types'
 import { BackupPanel } from './BackupPanel'
 import { EventsPanel } from './EventsPanel'
@@ -37,6 +37,13 @@ const PAGES: { slug: SystemPage; label: string }[] = [
   { slug: 'import', label: 'Import' },
 ]
 
+// #154: the same horizontal tab row treatment as the settings tab row.
+const SYSTEM_TABS: TabDef[] = PAGES.map((p) => ({
+  slug: p.slug,
+  label: p.label,
+  to: `/system/${p.slug}`,
+}))
+
 // System is the system area (route established in P1). P6 wires every
 // sub-page to the structured /api/v1/system/* endpoints: Status (health
 // table + disk space + About), Tasks (the worker inventory), Backup,
@@ -47,25 +54,22 @@ export function SystemPage() {
   return <SystemShell page={page as SystemPage} />
 }
 
-// SystemShell renders the system sub-page nav + the active sub-page. (#122:
-// the rows are the #115 SidebarItem primitive and the grid rides the same
-// settings-shell layout the settings IA uses.)
+// SystemShell renders the system sub-page nav + the active sub-page.
+// (#154: the sub-page nav is the settings tab-row pattern — horizontal
+// tabs under the content; the app-rail System count badge stays intact,
+// it lives in the rail, not here.)
 function SystemShell({ page = 'status' }: { page?: SystemPage }) {
   const current: SystemPage = PAGES.some((p) => p.slug === page) ? page : 'status'
   const navigate = useNavigate()
   return (
-    <div className="settings-shell">
-      <nav className="settings-nav" aria-label="System" data-testid="system-nav">
-        {PAGES.map((p) => (
-          <SidebarItem
-            key={p.slug}
-            label={p.label}
-            active={p.slug === current}
-            onClick={() => navigate(`/system/${p.slug}`)}
-            testId={`system-nav-${p.slug}`}
-          />
-        ))}
-      </nav>
+    <div>
+      <TabRow
+        tabs={SYSTEM_TABS}
+        activeSlug={current}
+        onNavigate={(to) => navigate(to)}
+        ariaLabel="System sections"
+        testIdPrefix="system-nav"
+      />
       <div style={{ minWidth: 0 }}>
         {current === 'status' && <StatusPanel />}
         {current === 'tasks' && <TasksPanel />}
