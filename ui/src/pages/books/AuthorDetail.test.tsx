@@ -294,3 +294,36 @@ describe('AuthorDetailPage (in-detail Add Edition)', () => {
     expect(screen.getByTestId('author-detail-status')).toHaveTextContent('edition already exists')
   })
 })
+
+describe('AuthorDetailPage cinematic hero (issue #152)', () => {
+  it('renders the OpenLibrary cover in the hero when the author has art (issue #152)', async () => {
+    vi.mocked(client.getAuthor).mockResolvedValue(
+      baseAuthor({ PosterURL: 'http://example.com/author.jpg' }),
+    )
+    renderBooks()
+    await screen.findByTestId('author-detail')
+    // OL cover goes straight into <img src> (same contract as the #150 list
+    // pages); the poster box keeps its page-specific testid.
+    expect(screen.getByTestId('author-detail-poster').querySelector('img')).toHaveAttribute(
+      'src',
+      'http://example.com/author.jpg',
+    )
+    // BackdropURL is always "" for books (OL cover only) — the real state:
+    // the backdrop stays the themed gradient (no backdrop <img> in the box).
+    const hero = screen.getByTestId('author-detail-header')
+    expect(hero.querySelector('.detail-hero-backdrop img')).toBeNull()
+  })
+
+  it('renders the monitoring state as the hero status pill (issue #152)', async () => {
+    renderBooks()
+    await screen.findByTestId('author-detail')
+    expect(screen.getByTestId('author-detail-status-pill')).toHaveTextContent('Monitored')
+  })
+
+  it('shows the Unmonitored pill for unmonitored authors (issue #152)', async () => {
+    vi.mocked(client.getAuthor).mockResolvedValue(baseAuthor({ Monitored: false }))
+    renderBooks()
+    await screen.findByTestId('author-detail')
+    expect(screen.getByTestId('author-detail-status-pill')).toHaveTextContent('Unmonitored')
+  })
+})

@@ -69,9 +69,11 @@ test('kind sections navigate to the per-kind pages (#148 IA)', async ({ page }) 
 // [route, page-testid] pairs: the parity route tree (P1) and the page it renders.
 const ROUTES: [string, string][] = [
   ['/calendar', 'calendar'],
-  ['/activity/queue', 'queue-title'],
-  ['/activity/history', 'history'],
-  ['/activity/blocklist', 'blocklist'],
+  // #153: one Activity surface — each old route lands on its tab, so the
+  // parity check is the tab's selected state, not a per-page id.
+  ['/activity/queue', 'activity-tab-queue'],
+  ['/activity/history', 'activity-tab-history'],
+  ['/activity/blocklist', 'activity-tab-blocklist'],
   ['/wanted/missing', 'wanted-missing'],
   ['/wanted/cutoff', 'wanted-cutoff'],
   ['/settings/media-management', 'settings-shell'],

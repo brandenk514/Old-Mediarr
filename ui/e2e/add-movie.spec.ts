@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { signIn } from './login'
+import { expect, test, type Page } from '@playwright/test'
+import { E2E_PASSWORD, E2E_USER, signIn } from './login'
 
 // Add-movie journey (P7): sign in → /movies/add → type title → Add.
 // A successful add navigates to /movies, where the P7 poster grid shows the
@@ -10,6 +10,15 @@ import { signIn } from './login'
 // NOTE (v1): there is no movie delete endpoint, so the probe movie is not
 // cleaned up here — the runner removes it from the database after the suite
 // (CI runs against a fresh database and needs no cleanup).
+
+async function apiToken(page: Page): Promise<string> {
+  const res = await page.request.post('/api/v1/auth/login', {
+    data: { username: E2E_USER, password: E2E_PASSWORD },
+  })
+  if (!res.ok()) throw new Error(`e2e login failed: ${res.status()}`)
+  const body = (await res.json()) as { token: string }
+  return body.token
+}
 test('add a movie through the form and see it in the grid', async ({ page }) => {
   const title = `E2E Playwright Probe ${Date.now()}`
 
@@ -79,4 +88,31 @@ test('open a movie from the grid into its detail page', async ({ page }) => {
   await expect(page.getByTestId('movie-detail')).toBeVisible()
   await expect(page.getByTestId('movie-detail-header')).toBeVisible()
   await expect(page.getByTestId('movie-detail-files')).toBeVisible()
+})
+
+test('movie detail: the hero info panel carries the ratings card (issue #152)', async ({ page }) => {
+  // Seed through the API (the dev stack is keyless — no TMDB enrichment —
+  // so the ratings card shows its live dash state; the card's presence is
+  // the e2e acceptance surface). The View Full Crew expansion itself is
+  // vitest-covered: a keyless stack serves no cast/crew, so the credits
+  // card is omitted by design and asserted as such below.
+  const token = await apiToken(page)
+  const res = await page.request.post('/api/v1/movies', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { title: `E2E Hero Probe ${Date.now()}`, quality_profile: '4K Best Effort' },
+  })
+  if (!res.ok()) throw new Error(`seed movie failed: ${res.status()} ${await res.text()}`)
+  const { id } = (await res.json()) as { id: number }
+
+  await page.goto(`/movies/${id}`)
+  await signIn(page)
+  await expect(page).toHaveURL(new RegExp(`/movies/${id}$`))
+  await expect(page.getByTestId('movie-detail')).toBeVisible()
+
+  // Cinematic hero (issue #152): the right-side info panel with the ratings
+  // row (dashes while keyless).
+  await expect(page.getByTestId('detail-hero-panel')).toBeVisible()
+  await expect(page.getByTestId('movie-detail-scores')).toBeVisible()
+  // Keyless: no cast/crew served → the credits card is omitted.
+  await expect(page.getByTestId('movie-detail-credits')).toHaveCount(0)
 })

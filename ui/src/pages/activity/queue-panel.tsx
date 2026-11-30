@@ -1,12 +1,55 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+// #153: the queue is now the Queue tab of the unified Activity surface.
+//
+// This panel is a port of the old dedicated queue page (#43 / P3): it keeps
+// every existing behavior — server-side kind/state/search filters +
+// pagination, the live WebSocket link (re-reads on queue.updated frames),
+// per-row history drill-down, row selection with Grab/Remove Selected, and
+// the client column — and adds the shared tab controls from the reference
+// Requests page: a kind pill per row, a sort control (the reference "Most
+// Recent" sort, translated to the existing updated_at field), the page-size
+// control (5/10/25/50/100), and the "No results" + clear-filters empty
+// state.
+//
+// The tab-control structure is translated from:
+//   seerr/src/components/RequestList/index.tsx @ 9399fe5a
+//   (Seerr fork; the reference Requests page). Translated, not copied: the
+//   Seerr Next.js + SWR implementation is re-implemented on Mediarr's
+//   React-Router + fetch-client stack against the existing v1 endpoints.
+//
+// ---------------------------------------------------------------------------
+// MIT License
+//
+// Copyright (c) 2020 sct
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+// DEALINGS IN THE SOFTWARE.
+// ---------------------------------------------------------------------------
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, client, connectEvents } from '../../api/client'
 import type { EventFrame, MediaKind, PageQueueItem, QueueHistoryEvent, QueueViewItem, QueueState } from '../../api/types'
 import { DEFAULT_PAGE_SIZE } from '../../components/list'
-import { Badge, type BadgeTone } from '../../components/primitives'
-import { Pagination } from '../../components/list'
+import { Badge } from '../../components/primitives'
 import { progressLabel, timeAgo } from '../../lib/format'
 import { LiveBadge } from '../../components/live-badge'
+import { KIND_PILL } from '../../components/discover/poster-cell'
+import { activityStatusTone, ActivityEmptyState, ActivityPagination } from './activity-shared'
 
 // QueueFilter is the UI's local filter state: an empty string means "all"
 // (the server treats an absent/empty kind/state as unfiltered).
@@ -20,7 +63,7 @@ const STATES: QueueState[] = ['queued', 'downloading', 'complete', 'failed']
 // history reads at a glance (terminal-success success, in-flight warning,
 // failure error, everything else neutral). Unknown event names fall back to
 // neutral rather than leaking a bogus tone.
-function historyBadgeTone(event: string): BadgeTone {
+function historyBadgeTone(event: string) {
   const e = event.toLowerCase()
   if (e.includes('import') || e === 'complete' || (e.includes('download') && !e.includes('downloading'))) {
     return 'success'
@@ -30,26 +73,14 @@ function historyBadgeTone(event: string): BadgeTone {
   return 'neutral'
 }
 
-// stateBadgeTone maps a queue job state to a Badge tone for the state column.
-function stateBadgeTone(state: QueueState): BadgeTone {
-  switch (state) {
-    case 'complete':
-      return 'success'
-    case 'failed':
-      return 'error'
-    case 'downloading':
-      return 'info'
-    case 'queued':
-      return 'warning'
-  }
-}
-
-// QueuePage is the dedicated queue view (#43): the *full* download/import
-// queue across all four kinds — filtered (kind, state, search) and paginated
-// server-side — with a live WebSocket link that re-reads the list when the
-// pipelines push queue.updated frames, a per-row history drill-down, and (P3)
-// row selection with Grab Selected / Remove Selected actions + a client column.
-export function QueuePage() {
+// QueuePanel is the unified-surface port of the dedicated queue page (#43):
+// the *full* download/import queue across all four kinds — filtered (kind,
+// state, search) and paginated server-side — with a live WebSocket link that
+// re-reads the list when the pipelines push queue.updated frames, a per-row
+// history drill-down, row selection with Grab/Remove Selected actions, and a
+// client column. The tab adds a kind pill per row, a sort control, the
+// page-size control, and the shared empty state.
+export function QueuePanel() {
   const [data, setData] = useState<PageQueueItem | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [authLost, setAuthLost] = useState(false)
@@ -62,6 +93,8 @@ export function QueuePage() {
   const [kind, setKind] = useState<KindFilter>('')
   const [state, setState] = useState<StateFilter>('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
+  const [sort, setSort] = useState<'newest' | 'oldest'>('newest')
   const reqId = useRef(0)
 
   // History drill-down: the currently expanded row (one at a time).
@@ -70,7 +103,7 @@ export function QueuePage() {
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState<string | null>(null)
 
-  // P3: row selection for the Grab/Remove Selected actions.
+  // Row selection for the Grab/Remove Selected actions.
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [queueAction, setQueueAction] = useState<'grab' | 'remove' | null>(null)
 
@@ -83,7 +116,7 @@ export function QueuePage() {
         kind: kind || undefined,
         state: state || undefined,
         page,
-        page_size: DEFAULT_PAGE_SIZE,
+        page_size: pageSize,
       })
       if (id !== reqId.current) return
       setData(p)
@@ -96,7 +129,7 @@ export function QueuePage() {
     } finally {
       if (id === reqId.current) setLoading(false)
     }
-  }, [q, kind, state, page])
+  }, [q, kind, state, page, pageSize])
 
   // Debounce the search box into `q`, resetting the page on each change.
   useEffect(() => {
@@ -107,7 +140,7 @@ export function QueuePage() {
     return () => clearTimeout(timer)
   }, [text])
 
-  // Initial load + reload when filters/page change.
+  // Initial load + reload when filters/page/page-size change.
   useEffect(() => {
     void loadQueue()
   }, [loadQueue])
@@ -167,7 +200,6 @@ export function QueuePage() {
     const key = `${item.kind}:${item.parent_id}`
     setExpanded((prev) => (prev === key ? null : key))
   }
-
   function keyOf(item: QueueViewItem): string {
     return `${item.kind}:${item.parent_id}`
   }
@@ -213,6 +245,24 @@ export function QueuePage() {
     }
   }
 
+  // The sort control re-orders the fetched page client-side: the endpoint
+  // exposes no sort parameter, so this orders by the existing updated_at
+  // field (the reference's "Most Recent" sort, translated).
+  const sortedItems = useMemo(() => {
+    if (!data) return []
+    const items = [...data.items]
+    items.sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at))
+    return sort === 'newest' ? items.reverse() : items
+  }, [data, sort])
+
+  function clearFilters() {
+    setText('')
+    setQ('')
+    setKind('')
+    setState('')
+    setPage(1)
+  }
+
   if (error && !data) {
     return (
       <div className="card" data-testid="queue-error">
@@ -231,9 +281,8 @@ export function QueuePage() {
   }
 
   return (
-    <div className="list-page">
+    <>
       <div className="dash-head">
-        <h2 data-testid="queue-title">Queue</h2>
         <div className="dash-head-right">
           <LiveBadge status={live} />
           {error && data && (
@@ -335,32 +384,48 @@ export function QueuePage() {
         <span className="dim small list-count" data-testid="queue-count">
           {data?.total ?? 0} {data?.total === 1 ? 'job' : 'jobs'}
         </span>
+        <select
+          className="activity-select"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as 'newest' | 'oldest')}
+          data-testid="activity-sort-queue"
+          aria-label="Sort the queue by updated time"
+        >
+          <option value="newest">Most recent</option>
+          <option value="oldest">Oldest</option>
+        </select>
       </div>
 
-      <div className="list-table" data-testid="queue-table">
-        <div className="lt-head">
-          <input
-            type="checkbox"
-            aria-label="Select all jobs"
-            data-testid="queue-select-all"
-            checked={data !== null && data.items.length > 0 && data.items.every((i) => selected.has(`${i.kind}:${i.parent_id}`))}
-            onChange={() => toggleSelectAll()}
-          />
-          <span>Release</span>
-          <span>Media</span>
-          <span>Indexer</span>
-          <span>Client</span>
-          <span>State</span>
-          <span>Updated</span>
-        </div>
-        {loading && !data ? (
-          <p className="dim">Loading queue…</p>
-        ) : data && data.items.length === 0 ? (
-          <p className="dim" data-testid="queue-empty">
-            Queue is empty.
-          </p>
-        ) : (
-          data?.items.map((item) => {
+      {loading && !data ? (
+        <p className="dim">Loading queue…</p>
+      ) : data && data.items.length === 0 ? (
+        <ActivityEmptyState
+          testId="queue-empty"
+          title="Queue is empty"
+          message="Jobs appear here when a library starts searching or downloading."
+          filtersActive={q !== '' || kind !== '' || state !== ''}
+          onClear={clearFilters}
+          clearTestId="activity-empty-clear-queue"
+        />
+      ) : (
+        <div className="list-table queue-table" data-testid="queue-table">
+          <div className="lt-head">
+            <input
+              type="checkbox"
+              aria-label="Select all jobs"
+              data-testid="queue-select-all"
+              checked={data !== null && data.items.length > 0 && data.items.every((i) => selected.has(`${i.kind}:${i.parent_id}`))}
+              onChange={() => toggleSelectAll()}
+            />
+            <span>Kind</span>
+            <span>Release</span>
+            <span>Media</span>
+            <span>Indexer</span>
+            <span>Client</span>
+            <span>State</span>
+            <span>Updated</span>
+          </div>
+          {sortedItems.map((item) => {
             const key = `${item.kind}:${item.parent_id}`
             const isOpen = expanded === key
             const pct = progressLabel(item.progress)
@@ -374,6 +439,7 @@ export function QueuePage() {
                     onChange={() => toggleSelect(item)}
                     data-testid={`queue-check-${item.kind}-${item.parent_id}`}
                   />
+                  <Badge tone={KIND_PILL[item.kind].tone}>{KIND_PILL[item.kind].label}</Badge>
                   <button
                     type="button"
                     className="lt-name lt-expand"
@@ -392,7 +458,7 @@ export function QueuePage() {
                   <span className="lt-dim" data-testid={`queue-client-${item.kind}-${item.parent_id}`}>
                     {item.download_client || '—'}
                   </span>
-                  <Badge tone={stateBadgeTone(item.state)}>{item.state}</Badge>
+                  <Badge tone={activityStatusTone(item.state)}>{item.state}</Badge>
                   <span className="lt-dim">{timeAgo(item.updated_at)}</span>
                 </div>
                 {isOpen && (
@@ -422,15 +488,20 @@ export function QueuePage() {
                 )}
               </div>
             )
-          })
-        )}
-      </div>
-      <Pagination
+          })}
+        </div>
+      )}
+      <ActivityPagination
+        testId="activity-pager-queue"
         page={page}
-        pageSize={DEFAULT_PAGE_SIZE}
+        pageSize={pageSize}
         total={data?.total ?? 0}
-        onPage={(p) => setPage(p)}
+        onPage={setPage}
+        onPageSizeChange={(s) => {
+          setPageSize(s)
+          setPage(1)
+        }}
       />
-    </div>
+    </>
   )
 }
