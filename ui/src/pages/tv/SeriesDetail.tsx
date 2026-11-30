@@ -5,16 +5,31 @@ import type { AddEpisodeRequest, Episode, Series } from '../../api/types'
 import { MonitoredToggle } from '../../components/list'
 import { AddError } from '../../components/addflow'
 import { Badge, BadgeRow, Modal, TbButton, TbLink } from '../../components/ui'
+import { Badge as PillBadge } from '../../components/primitives/badge'
+import { genreToneName } from '../../lib/tone-map'
 import { DetailShell } from '../detail/DetailShell'
+
+const DASH = '—'
 
 // SeriesDetail is the Sonarr-parity series page (P2) rendered through the
 // unified detail shell (issue #120 part A): a badge header (year, quality
 // profile, series type, monitored state, tags — the metadata the API
-// carries), a metadata credit line, and per-season accordions whose episode
-// rows keep the per-episode monitored toggles. The toolbar wires the P2
+// carries), a metadata credit line, and per-season accordions. The
+// cinematic hero restyle (issue #152) adds the backdrop art + scrim, the
+// overlapping poster, the Series `Status` pill, the right-side info panel
+// (TMDB vote % + IMDb id + per-kind metadata rows), and the #157
+// enrichment sections (Overview, genre/keyword pills, Cast + Crew behind
+// View Full Crew). Each season header gains a season-level monitor toggle
+// (client.setSeasonMonitored — seasons are implicit server-side, so the
+// toggle state derives from the episode rows). The toolbar wires the P2
 // search endpoint (Search Monitored) alongside Refresh & Scan, and the
 // issue #120 part B Add action that opens the existing TV add flow
 // (/tv/add, the demoted deep page).
+function statusPillTone(status: string | null | undefined): 'success' | 'warning' | 'error' | 'neutral' | 'info' {
+  if (status === 'Continuing') return 'success'
+  if (status === 'Ended') return 'neutral'
+  return 'info'
+}
 export function SeriesDetailPage() {
   const { id } = useParams<{ id: string }>()
   const seriesId = Number(id)
@@ -25,6 +40,9 @@ export function SeriesDetailPage() {
   const [status, setStatus] = useState<string | null>(null)
   const [openSeasons, setOpenSeasons] = useState<Set<number>>(() => new Set())
   const [searching, setSearching] = useState(false)
+  // View Full Crew (issue #152): the collapsed credits grid shows the top
+  // six cast; expanding reveals the rest plus the crew list.
+  const [showFullCrew, setShowFullCrew] = useState(false)
 
   // issue #120 part B: the in-detail Add Episode flow. Posts to the
   // existing POST /tv/{id}/episodes endpoint (client.addEpisode); there is
@@ -139,6 +157,10 @@ export function SeriesDetailPage() {
     return [...bySeason.entries()].sort((a, b) => a[0] - b[0])
   }, [episodes])
 
+  // #157 credits (issue #152 renders them in the Cast & Crew card).
+  const cast = series?.Cast ?? []
+  const crew = series?.Crew ?? []
+
   return (
     <DetailShell
       kind="tv"
@@ -153,6 +175,62 @@ export function SeriesDetailPage() {
       authLost={authLost}
       onRetry={() => void load()}
       back={{ to: '/tv', label: '← Series', testId: 'series-detail-back' }}
+      posterTestId="series-detail-poster"
+      posterUrl={series?.PosterURL || null}
+      backdropUrl={series?.BackdropURL || null}
+      statusPill={
+        series?.Status ? (
+          <PillBadge data-testid="series-detail-status-pill" tone={statusPillTone(series.Status)}>
+            {series.Status}
+          </PillBadge>
+        ) : null
+      }
+      infoPanel={
+        <>
+          <div className="detail-panel-ratings" data-testid="series-detail-scores">
+            <span>
+              TMDB{' '}
+              {series?.Scores?.TmdbPct != null ? (
+                <strong>{series.Scores.TmdbPct}%</strong>
+              ) : (
+                DASH
+              )}
+            </span>
+            <span>
+              IMDb{' '}
+              {series?.ImdbID ? (
+                <a href={`https://www.imdb.com/title/${series.ImdbID}/`} target="_blank" rel="noreferrer">
+                  {series.ImdbID}
+                </a>
+              ) : (
+                DASH
+              )}
+            </span>
+          </div>
+          <dl className="detail-panel-meta">
+            <div className="detail-panel-row" data-testid="panel-first-air-date">
+              <dt>First Air Date</dt>
+              <dd>{series?.FirstAirDate || DASH}</dd>
+            </div>
+            <div className="detail-panel-row" data-testid="panel-language">
+              <dt>Language</dt>
+              <dd>{series?.OriginalLanguage || DASH}</dd>
+            </div>
+            <div className="detail-panel-row" data-testid="panel-network">
+              <dt>Network</dt>
+              <dd>{series?.Network || DASH}</dd>
+            </div>
+            <div className="detail-panel-row" data-testid="panel-status">
+              <dt>Status</dt>
+              <dd>{series?.Status || DASH}</dd>
+            </div>
+            <div className="detail-panel-row" data-testid="panel-country">
+              <dt>Country</dt>
+              <dd>{series?.ProductionCountries?.length ? series.ProductionCountries.join(', ') : DASH}</dd>
+            </div>
+          </dl>
+        </>
+      }
       actionsLeft={
         <>
           <TbLink icon="+" label="Add" to="/tv/add" testId="detail-add" />
@@ -216,6 +294,78 @@ export function SeriesDetailPage() {
         ) : null
       }
     >
+      {/* #152 cinematic body: Overview + genre/keyword pills + the #157
+          Cast/Crew grid (View Full Crew). Every section is omitted when
+          the kind's data is absent (keyless stacks see only the
+          seasons table below). */}
+      {series?.Overview ? (
+        <div className="card" style={{ marginBottom: '1rem' }} data-testid="series-detail-overview">
+          <h3 style={{ marginTop: 0 }}>Overview</h3>
+          <p className="dim" style={{ marginBottom: 0 }}>{series.Overview}</p>
+        </div>
+      ) : null}
+      {series && (series.Genres?.length || series.Keywords?.length) ? (
+        <div className="card" style={{ marginBottom: '1rem' }}>
+          <h3 style={{ marginTop: 0 }}>Tags</h3>
+          {series.Genres?.length ? (
+            <div className="genre-pills" data-testid="series-detail-genres">
+              {series.Genres.map((g) => (
+                <PillBadge key={g} tone={genreToneName(g)}>
+                  {g}
+                </PillBadge>
+              ))}
+            </div>
+          ) : null}
+          {series.Keywords?.length ? (
+            <div className="genre-pills" style={{ marginTop: '0.5rem' }} data-testid="series-detail-keywords">
+              {series.Keywords.map((k) => (
+                <PillBadge key={k} tone="neutral">
+                  {k}
+                </PillBadge>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {(cast.length > 0 || crew.length > 0) && (
+        <div className="card" style={{ marginBottom: '1rem' }} data-testid="series-detail-credits">
+          <h3 style={{ marginTop: 0 }}>Cast &amp; Crew</h3>
+          {/* The collapsed grid shows the top six cast; View Full Crew
+              expands the rest plus the crew list (issue #152/#157). */}
+          <div className="credit-list" data-testid="series-detail-cast">
+            {cast.slice(0, showFullCrew ? undefined : 6).map((c, i) => (
+              <div className="credit-entry" data-testid="credit-entry" key={`cast-${c.Name}-${i}`}>
+                <span className="credit-name">{c.Name}</span>{' '}
+                <span className="credit-role">→ {c.Role || DASH}</span>
+              </div>
+            ))}
+          </div>
+          {(cast.length > 6 || crew.length > 0) && (
+            <button
+              className="ghost small"
+              type="button"
+              data-testid="series-detail-view-crew"
+              onClick={() => setShowFullCrew(!showFullCrew)}
+            >
+              {showFullCrew ? 'Hide Full Crew' : 'View Full Crew'}
+            </button>
+          )}
+          {showFullCrew && crew.length > 0 && (
+            <div style={{ marginTop: '0.6rem' }} data-testid="series-detail-crew">
+              <h4 style={{ marginTop: 0 }}>Crew</h4>
+              <div className="credit-list">
+                {crew.map((c, i) => (
+                  <div className="credit-entry" data-testid="credit-entry" key={`crew-${c.Name}-${i}`}>
+                    <span className="credit-name">{c.Name}</span>{' '}
+                    <span className="credit-role">→ {c.Job || DASH}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {seasons.length === 0 ? (
         <p className="dim" data-testid="series-detail-no-episodes">
           No episodes yet.
@@ -225,22 +375,42 @@ export function SeriesDetailPage() {
           const open = openSeasons.has(season)
           return (
             <div className="list-table" key={season} data-testid={`season-${season}`}>
-              <div className="lt-head">
-                <button
-                  type="button"
-                  className={`row-head ${open ? 'open' : ''}`}
-                  style={{ gridColumn: '1 / -1', background: 'none', width: '100%' }}
-                  onClick={() => toggleSeason(season)}
-                  aria-expanded={open}
-                  data-testid={`season-toggle-${season}`}
-                >
-                  <span className={`chevron ${open ? 'chevron-open' : ''}`}>{open ? '▾' : '▸'}</span>
-                  <span style={{ fontWeight: 600, color: 'var(--text)' }}>
-                    Season {season}
-                  </span>
-                  <span className="lt-dim">— {eps.length} episode{eps.length === 1 ? '' : 's'}</span>
-                </button>
-              </div>
+              {/* Season-level monitor (issue #152): seasons are implicit
+                  server-side — SetSeasonMonitored fans out to every known
+                  episode — so the toggle derives its state from the
+                  episode rows (ON only when all are monitored). */}
+              {(() => {
+                const seasonMonitored = eps.length > 0 && eps.every((e) => e.Monitored)
+                return (
+                  <div className="lt-head">
+                    <button
+                      type="button"
+                      className={`row-head ${open ? 'open' : ''}`}
+                      style={{ gridColumn: '1 / 4', background: 'none', width: '100%' }}
+                      onClick={() => toggleSeason(season)}
+                      aria-expanded={open}
+                      data-testid={`season-toggle-${season}`}
+                    >
+                      <span className={`chevron ${open ? 'chevron-open' : ''}`}>{open ? '▾' : '▸'}</span>
+                      <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                        Season {season}
+                      </span>
+                      <span className="lt-dim">— {eps.length} episode{eps.length === 1 ? '' : 's'}</span>
+                    </button>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
+                      <MonitoredToggle
+                        monitored={seasonMonitored}
+                        onToggle={async (next) => {
+                          await client.setSeasonMonitored(seriesId, season, next)
+                          void load()
+                        }}
+                        label={`Season ${season} monitoring`}
+                        testId={`season-mon-${season}`}
+                      />
+                    </div>
+                  </div>
+                )
+              })()}
               {open &&
                 eps.map((ep) => (
                   <div className="lt-row" key={ep.ID} data-testid={`episode-${ep.ID}`}>

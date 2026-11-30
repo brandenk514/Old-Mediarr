@@ -2159,10 +2159,14 @@ button.danger:hover {
   font-weight: 600;
 }
 
-/* ---- Unified detail shell (issue #120): shared hero for all four kinds ----
-   Backdrop strip behind the content (no art is served yet; the strip is a
-   token-based placeholder surface), the poster overlaps its lower edge, and
-   the title + kind badge + metadata live to the right of the poster. */
+/* ---- Unified detail shell (issue #120; cinematic hero: issue #152) ----
+   Shared hero for all four kinds. The backdrop is a full-bleed layer behind
+   the hero content: the provider art with a heavy scrim fading into the page
+   background, or — when no art is served or the image fails — the themed
+   token-based gradient (the same box, so the fallback never shifts the
+   layout). The poster overlaps the backdrop's left edge, the title + kind
+   badge + metadata sit to its right, and the optional right-side info panel
+   (ratings + metadata rows) closes the row. */
 
 .detail-hero {
   position: relative;
@@ -2175,11 +2179,24 @@ button.danger:hover {
 
 .detail-hero-backdrop {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 5.5rem;
+  inset: 0;
   background: linear-gradient(135deg, var(--panel-2) 0%, var(--surface) 55%, var(--content) 100%);
+}
+
+/* Backdrop art + scrim (issue #152; the scrim gradient lives in tokens.css
+   as --color-detail-hero-scrim, ported from the Seerr fork). */
+.detail-hero-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-hero-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-detail-hero-scrim);
 }
 
 .detail-hero-body {
@@ -2187,14 +2204,13 @@ button.danger:hover {
   display: flex;
   gap: 1rem;
   align-items: flex-start;
-  padding: 1rem 1.2rem;
+  padding: 2.75rem 1.2rem 1rem;
 }
 
 .detail-hero-poster {
   flex: 0 0 auto;
   width: 6.5rem;
   aspect-ratio: 2 / 3;
-  margin-top: 2rem;
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2215,7 +2231,60 @@ button.danger:hover {
 .detail-hero-main {
   flex: 1;
   min-width: 0;
-  padding-top: 2.2rem;
+}
+
+/* Status pill above the title row (issue #152). */
+.detail-hero-status {
+  margin-bottom: 0.4rem;
+}
+
+/* Right-side bordered info panel: ratings row + per-kind metadata rows
+   (issue #152; Seerr's media-overview-right panel). */
+.detail-hero-panel {
+  flex: 0 0 auto;
+  width: 15rem;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  padding: 0.75rem 1rem;
+  font-size: 0.78rem;
+}
+
+.detail-panel-ratings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin-bottom: 0.6rem;
+  font-weight: 600;
+}
+
+.detail-panel-meta {
+  margin: 0;
+}
+
+.detail-panel-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 0;
+}
+
+.detail-panel-row dt {
+  color: var(--dim);
+}
+
+.detail-panel-row dd {
+  margin: 0;
+  text-align: right;
+  word-break: break-word;
+}
+
+/* Genre/topic pill row (issue #152): wraps the duotone genre badges. */
+.genre-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 .detail-title {
@@ -3484,15 +3553,19 @@ button.danger:hover {
 /* ---- ≤480px: small phones (375px) ---- */
 
 @media (max-width: 480px) {
-  /* The detail hero stacks: poster above the metadata. */
+  /* The detail hero stacks: poster above the metadata, panel below. */
   .detail-hero-body {
     flex-direction: column;
+    padding: 2.25rem 1rem 0.9rem;
   }
   .detail-hero-poster {
     margin-top: 0.5rem;
   }
   .detail-hero-main {
     padding-top: 0.5rem;
+  }
+  .detail-hero-panel {
+    width: 100%;
   }
 }
 

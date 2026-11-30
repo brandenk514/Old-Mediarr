@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { colorTones, genreColorMap, toneForGenre, toneNames } from './tone-map'
+import { colorTones, genreColorMap, genreToneName, toneForGenre, toneForGenreName, toneNames } from './tone-map'
 
 // Fidelity guard for the Seerr duotone port (issue #147): the tables below
 // are verbatim from seerr/src/components/Discover/constants.ts @ 9399fe5a
@@ -44,5 +44,22 @@ describe('tone-map (Seerr duotone port, issue #147)', () => {
   it('resolves toneForGenre with the black fallback for unmapped ids', () => {
     expect(toneForGenre(16)).toEqual(['032541', '01b4e4']) // Animation -> blue
     expect(toneForGenre(999999)).toEqual(colorTones.black)
+  })
+
+  it('resolves toneForGenreName from the API string genres (issue #152)', () => {
+    // The detail endpoints carry genre NAMES, not TMDB ids — the name map
+    // mirrors the id map for the same names.
+    expect(toneForGenreName('Sci-Fi')).toEqual(colorTones.lightblue)
+    expect(toneForGenreName('Drama')).toEqual(colorTones.pink)
+    expect(toneForGenreName('  Adventure  ')).toEqual(colorTones.darkpurple)
+    expect(toneForGenreName('Comedy')).toEqual(colorTones.orange)
+    // Unmapped names fall back to the black tone, like unmapped ids.
+    expect(toneForGenreName('Podcast')).toEqual(colorTones.black)
+  })
+
+  it('exposes genreToneName for duotone Badge pills (issue #152)', () => {
+    expect(genreToneName('Horror')).toBe('black')
+    expect(genreToneName('Family')).toBe('yellow')
+    expect(genreToneName('Not A Genre')).toBe('black')
   })
 })

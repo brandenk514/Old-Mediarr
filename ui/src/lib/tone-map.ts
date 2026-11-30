@@ -110,3 +110,49 @@ export function toneForGenre(genreId: number): [string, string] {
   const tone = genreColorMap[genreId] ?? genreColorMap[0]
   return colorTones[tone]
 }
+
+// Name-based lookup (issue #152): the detail endpoints carry genre NAMES
+// (string fields), not TMDB ids. The map below mirrors the id map above for
+// the same names — authored from the same Seerr constants genre list (same
+// attribution), since the fork's runtime map is keyed by id only.
+export const genreNameMap: Record<string, AvailableColors> = {
+  action: 'red',
+  'action & adventure': 'darkpurple',
+  adventure: 'darkpurple',
+  animation: 'blue',
+  comedy: 'orange',
+  crime: 'darkblue',
+  documentary: 'lightgreen',
+  drama: 'pink',
+  family: 'yellow',
+  fantasy: 'lightblue',
+  history: 'orange',
+  horror: 'black',
+  kids: 'blue',
+  music: 'blue',
+  mystery: 'purple',
+  news: 'black',
+  reality: 'darkorange',
+  romance: 'pink',
+  soap: 'pink',
+  talk: 'lightgreen',
+  'science fiction': 'lightblue',
+  'sci-fi': 'lightblue',
+  'sci-fi & fantasy': 'lightblue',
+  'tv movie': 'red',
+  thriller: 'black',
+  war: 'darkred',
+  'war & politics': 'darkred',
+  western: 'orange',
+}
+
+export function toneForGenreName(name: string): [string, string] {
+  const tone = genreNameMap[name.toLowerCase().trim()] ?? genreColorMap[0]
+  return colorTones[tone]
+}
+
+/** Tone name for a genre-string pill (issue #152): the duotone tone key
+ *  itself, so pages can hand it straight to the duotone Badge. */
+export function genreToneName(name: string): AvailableColors {
+  return genreNameMap[name.toLowerCase().trim()] ?? genreColorMap[0]
+}
