@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,9 @@ vi.mock('../api/client', () => ({
     login: vi.fn(),
     me: vi.fn(),
     logout: vi.fn(),
+    // #155: the backdrop list defaults to the keyless/empty shape so the
+    // existing auth tests are unaffected (gradient fallback rendered).
+    listBackdrops: vi.fn().mockResolvedValue([]),
     listMovies: vi.fn(),
     getMovieStats: vi.fn().mockRejectedValue(new Error('stats unavailable')),
     getSystemHealth: vi.fn().mockResolvedValue({ checks: [], ok: 0, warning: 0, error: 0 }),
@@ -33,6 +36,12 @@ function renderLogin() {
       </AuthProvider>
     </MemoryRouter>,
   )
+}
+
+// The backdrop imgs live in the aria-hidden backdrop layer; scope to them so
+// the brand favicon (also an <img>) never collides.
+function backdropImgs(): HTMLImageElement[] {
+  return Array.from(document.querySelectorAll<HTMLImageElement>('.login-backdrop-img'))
 }
 
 describe('LoginPage', () => {
@@ -188,5 +197,107 @@ describe('LoginPage', () => {
 
     expect(await screen.findByTestId('movies-title')).toBeInTheDocument()
     expect(observed).toBe('/movies#top')
+  })
+
+  // ---- #155: the cinematic backdrop ----
+
+  it('renders same-origin proxy URLs for the backdrops', async () => {
+    vi.mocked(client.listBackdrops).mockResolvedValue([
+      'https://image.tmdb.org/t/p/w1280/abc.jpg',
+      'https://image.tmdb.org/t/p/w1280/def.jpg',
+    ])
+
+    renderLogin()
+
+    // Two stacked cross-fade layers; every src is a SAME-ORIGIN proxy URL
+    // (never image.tmdb.org directly — the #86 architecture).
+    const imgs = await vi.waitFor(() => {
+      const all = backdropImgs()
+      if (all.length < 2) throw new Error('backdrop layers not rendered yet')
+      return all
+    })
+    for (const img of imgs) {
+      expect(img.getAttribute('src')).toMatch(/^\/api\/v1\/images\/tmdb\//)
+      expect(img.getAttribute('src')).not.toContain('image.tmdb.org')
+    }
+    // The exact mapping for the first (front) backdrop.
+    expect(imgs.some((i) => i.getAttribute('src') === '/api/v1/images/tmdb/w1280/abc.jpg')).toBe(
+      true,
+    )
+    // The backdrop layer is decorative.
+    expect(document.querySelector('.login-backdrop')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('keeps the gradient fallback when the backdrop list is empty', async () => {
+    vi.mocked(client.listBackdrops).mockResolvedValue([])
+
+    renderLogin()
+
+    // Wait for the fetch to settle (the effect resolves before any paint).
+    await vi.waitFor(() => expect(client.listBackdrops).toHaveBeenCalled())
+    // No artwork layers, the themed gradient surface is there, no error.
+    expect(document.querySelector('.login-backdrop-img')).toBeNull()
+    expect(document.querySelector('.login-backdrop-surface')).not.toBeNull()
+    expect(screen.queryByTestId('login-error')).not.toBeInTheDocument()
+  })
+
+  it('keeps the gradient fallback when the backdrop fetch rejects', async () => {
+    vi.mocked(client.listBackdrops).mockRejectedValue(new Error('network down'))
+
+    renderLogin()
+
+    await vi.waitFor(() => expect(client.listBackdrops).toHaveBeenCalled())
+    // A rejected fetch is presentation-only: no layers, no error node.
+    expect(document.querySelector('.login-backdrop-img')).toBeNull()
+    expect(document.querySelector('.login-backdrop-surface')).not.toBeNull()
+    expect(screen.queryByTestId('login-error')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the gradient when a backdrop image fails to load', async () => {
+    vi.mocked(client.listBackdrops).mockResolvedValue(['https://image.tmdb.org/t/p/w1280/abc.jpg'])
+
+    renderLogin()
+
+    // Wait for the fetch to settle and the stacked layers to mount;
+    // jsdom does not load images, so the error is fired by hand.
+    const [img] = await vi.waitFor(() => {
+      const all = backdropImgs()
+      if (all.length < 2) throw new Error('backdrop layers not rendered yet')
+      return all
+    })
+    fireEvent.error(img)
+    expect(document.querySelector('.login-backdrop-img')).toBeNull()
+    expect(document.querySelector('.login-backdrop-surface')).not.toBeNull()
+  })
+
+  it('toggles the password visibility with the eye button', async () => {
+    const user = userEvent.setup()
+    renderLogin()
+
+    const password = screen.getByTestId('password')
+    expect(password).toHaveAttribute('type', 'password')
+
+    const toggle = screen.getByTestId('toggle-password')
+    expect(toggle).toHaveAccessibleName('Show password')
+    await user.click(toggle)
+    expect(password).toHaveAttribute('type', 'text')
+    expect(screen.getByTestId('toggle-password')).toHaveAccessibleName('Hide password')
+
+    await user.click(screen.getByTestId('toggle-password'))
+    expect(password).toHaveAttribute('type', 'password')
+  })
+
+  it('does not submit when the eye toggle is clicked', async () => {
+    const user = userEvent.setup()
+    vi.mocked(client.login).mockResolvedValue({
+      token: 'ma_t',
+      user: 'admin',
+      role: 'admin',
+      token_prefix: 'ma_',
+    } as never)
+
+    renderLogin()
+    await user.click(screen.getByTestId('toggle-password'))
+    expect(client.login).not.toHaveBeenCalled()
   })
 })

@@ -37,6 +37,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backdrops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Login page backdrop list.
+         * @description Upstream TMDB backdrop URLs for the login page's rotating backdrop
+         *     (issue #155). PUBLIC (no auth, like /version and the image proxy
+         *     above): the login page consumes it pre-auth.
+         *
+         *     The source is the PERSISTED library data only (the movies and TV
+         *     `backdrop_url` columns, issue #149 Stage A) — no live TMDB fetch:
+         *     a keyless or empty library answers `[]` (the UI then renders its
+         *     themed gradient fallback). Movies come first (by id), then TV (by
+         *     id); duplicates collapse to the first occurrence; the list is
+         *     capped at 10. Any DB error degrades to `[]` — the endpoint ALWAYS
+         *     answers 200 with a JSON array (presentation-only data must never
+         *     5xx the login page).
+         *
+         *     The URLs are upstream TMDB URLs (the #149 wire convention: a
+         *     URL field is the upstream URL, NOT a proxy URL). The UI rewrites
+         *     them onto the same-origin /api/v1/images proxy before rendering.
+         */
+        get: operations["getBackdrops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -6239,6 +6274,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getBackdrops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backdrop URL list; `[]` when the library is empty, keyless, or a DB error occurred. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
             };
         };
     };
