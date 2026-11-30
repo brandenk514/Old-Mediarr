@@ -1,19 +1,22 @@
-// Unified media detail shell (issue #120, part A).
+// Unified media detail shell (issue #120, part A; cinematic hero: issue #152).
 //
 // One shared detail surface for all four existing detail routes
 // (/movies/:id, /tv/:id, /music/:id, /books/:id): back link, common action
-// row, status line, hero (poster/backdrop area + title + kind badge +
-// metadata) and the kind-specific body sections. The four pages keep their
-// data loading, error/loading/retry/auth states, testids and body sections;
-// the shell owns the shared chrome. The action row is a reusable slot:
-// part B (issue #120) wires each detail page's Add action into it — the
-// link that opens the kind's existing add flow at its demoted deep route
-// (/tv/add, /movies/add, /music/add, /books/add).
+// row, status line, hero (backdrop + poster + status pill + title + kind
+// badge + metadata + right-side info panel) and the kind-specific body
+// sections. The four pages keep their data loading, error/loading/retry/auth
+// states, testids and body sections; the shell owns the shared chrome. The
+// action row is a reusable slot: part B (issue #120) wires each detail
+// page's Add action into it — the link that opens the kind's existing add
+// flow at its demoted deep route (/tv/add, /movies/add, /music/add,
+// /books/add).
 //
-// Art: no existing endpoint serves poster/backdrop images for these kinds,
-// so the poster renders an accessible decorative initials placeholder.
-// `posterUrl` is supported (and falls back to the placeholder when the image
-// fails) so a future art endpoint needs no shell changes.
+// Art (issue #152): `posterUrl` and `backdropUrl` carry the upstream
+// provider art URLs (TMDB/OpenLibrary — the detail endpoints serve them
+// since issue #149/#157). The poster falls back to an accessible decorative
+// initials placeholder when the image is absent or fails; the backdrop falls
+// back to the themed gradient (same box, no layout shift) when the URL is
+// empty or the image fails.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { posterText } from '../../components/poster'
@@ -72,6 +75,10 @@ export interface DetailShellProps {
   headingTestId?: string
   /** Poster image URL; '' / null / undefined = initials placeholder. */
   posterUrl?: string | null
+  /** Hero backdrop image URL (upstream provider art). '' / null / undefined
+   * = the themed gradient backdrop (the same box — no layout shift). A
+   * failed image load also falls back to the gradient. */
+  backdropUrl?: string | null
   /** Poster testid; defaults to the shared 'detail-hero-poster'. Pages with
    * an existing poster testid keep it (movie-detail-poster,
    * author-detail-poster). */
@@ -82,10 +89,37 @@ export interface DetailShellProps {
   nav?: { prev?: DetailNavButton; next?: DetailNavButton }
   /** Inline title-row extras (e.g. the author monitoring toggle). */
   titleExtras?: ReactNode
+  /** Status pill rendered above the title row (movie/TV status, the kind's
+   * monitoring state…). Omitted when null/undefined — never crashes on a
+   * null status. */
+  statusPill?: ReactNode
   /** Kind metadata (badges, scores, field grids, pills) under the title. */
   meta?: ReactNode
+  /** Right-side bordered info panel in the hero body (ratings row +
+   * per-kind metadata rows). Omitted when null/undefined (music/books
+   * don't build one). */
+  infoPanel?: ReactNode
   /** Kind body sections (TV seasons, albums, books accordion, files…). */
   children: ReactNode
+}
+
+// DetailBackdrop is the hero's full-bleed backdrop (issue #152): the
+// provider art image with a heavy scrim fading into the page background,
+// over the themed gradient surface. Empty URL or failed load → the gradient
+// only — the same box, so the fallback never shifts the layout.
+export function DetailBackdrop({ url }: { url?: string | null }) {
+  const [failed, setFailed] = useState(false)
+  const showImage = !!url && !failed
+  return (
+    <div className="detail-hero-backdrop" aria-hidden="true">
+      {showImage && (
+        <>
+          <img className="detail-hero-backdrop-img" src={url} alt="" onError={() => setFailed(true)} />
+          <div className="detail-hero-backdrop-scrim" />
+        </>
+      )}
+    </div>
+  )
 }
 
 // DetailPoster is the hero's poster area: the art when a URL is supplied,
@@ -134,11 +168,14 @@ export function DetailShell({
   heading,
   headingTestId,
   posterUrl,
+  backdropUrl,
   posterTestId,
   heroTestId,
   nav,
   titleExtras,
+  statusPill,
   meta,
+  infoPanel,
   children,
 }: DetailShellProps) {
   if (loading) {
@@ -183,12 +220,18 @@ export function DetailShell({
         </p>
       )}
 
-      {/* Shared hero: backdrop area, poster, title + kind badge, metadata. */}
+      {/* Shared hero: backdrop (art + scrim, or themed gradient), poster,
+          status pill, title + kind badge, metadata, right-side info panel. */}
       <div className="detail-hero" data-testid={heroTestId}>
-        <div className="detail-hero-backdrop" aria-hidden="true" />
+        <DetailBackdrop url={backdropUrl} />
         <div className="detail-hero-body" data-testid="detail-hero">
           <DetailPoster title={title} url={posterUrl} testId={posterTestId ?? 'detail-hero-poster'} />
           <div className="detail-hero-main">
+            {statusPill != null && statusPill !== '' && (
+              <div className="detail-hero-status" data-testid="detail-hero-status">
+                {statusPill}
+              </div>
+            )}
             <div className="detail-title">
               <h2 data-testid={headingTestId ?? 'detail-hero-title'}>{heading ?? title}</h2>
               <Badge tone="teal" testId="detail-hero-kind">
@@ -222,6 +265,11 @@ export function DetailShell({
             </div>
             {meta}
           </div>
+          {infoPanel != null && infoPanel !== '' && (
+            <div className="detail-hero-panel" data-testid="detail-hero-panel">
+              {infoPanel}
+            </div>
+          )}
         </div>
       </div>
 

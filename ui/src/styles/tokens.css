@@ -103,6 +103,13 @@
    --color-rail-scrim: the Seerr sidebar scrim gradient, recorded for the
    shell work in issue #148 (use as `background: var(--color-rail-scrim)`).
 
+   --color-detail-hero-scrim: the Seerr media-detail backdrop scrim for the
+   cinematic hero in issue #152 (use as `background:
+   var(--color-detail-hero-scrim)`): navy at the top fading to the page
+   background. Ported from the Seerr fork —
+   src/components/MovieDetails/index.tsx:478 and
+   src/components/TvDetails/index.tsx:524 (MIT (c) 2020 sct).
+
    --tone-<name>-dark / --tone-<name>-light: the 14 Seerr duotone pairs,
    values verbatim from seerr/src/components/Discover/constants.ts @
    9399fe5a (MIT (c) 2020 sct) — the [dark, light] pairs the fork uses for
@@ -110,6 +117,7 @@
    ========================================================================= */
 :root {
   --color-rail-scrim: linear-gradient(180deg, rgba(31, 41, 55, 1) 0%, #131928 100%);
+  --color-detail-hero-scrim: linear-gradient(180deg, rgba(17, 24, 39, 0.47) 0%, var(--color-bg) 100%);
 
   --tone-red-dark: #991B1B;
   --tone-red-light: #FCA5A5;
