@@ -15,7 +15,6 @@ import { DiscoverPage } from './pages/Discover'
 import { TvAddPage } from './pages/add/TvAdd'
 import { ArtistAddPage } from './pages/add/ArtistAdd'
 import { BookAddPage } from './pages/add/BookAdd'
-import { QueuePage } from './pages/queue/Queue'
 import { SettingsShell } from './pages/settings/SettingsShell'
 import { MovieDetailPage } from './pages/movies/MovieDetail'
 import { SeriesDetailPage } from './pages/tv/SeriesDetail'
@@ -27,8 +26,7 @@ import { UnmappedBooksFilesPage } from './pages/books/UnmappedFiles'
 import { UnmappedFilesPage } from './pages/music/UnmappedFiles'
 import { LibraryImportPage } from './pages/tv/LibraryImport'
 import { CalendarPage } from './pages/Calendar'
-import { HistoryPage } from './pages/activity/History'
-import { BlocklistPage } from './pages/activity/Blocklist'
+import { ActivityPage } from './pages/activity/Activity'
 import { WantedPage } from './pages/wanted/Wanted'
 import { SystemPage } from './pages/system/System'
 import { IndexerHubPage } from './pages/indexers/IndexerHub'
@@ -118,11 +116,13 @@ export default function App() {
         <Route path={PATHS.tvDetail} element={<SeriesDetailPage />} />
         {/* Shared: Calendar. */}
         <Route path={PATHS.calendar} element={<CalendarPage />} />
-        {/* Shared: Activity. /queue is kept (existing e2e) alongside /activity/queue. */}
-        <Route path={PATHS.queue} element={<QueuePage />} />
-        <Route path={PATHS.activityQueue} element={<QueuePage />} />
-        <Route path={PATHS.activityHistory} element={<HistoryPage />} />
-        <Route path={PATHS.activityBlocklist} element={<BlocklistPage />} />
+        {/* Shared: Activity (#153): one tabbed surface. /queue is kept
+            (existing e2e) and lands on the Queue tab, same as
+            /activity/queue; the other sub-routes land on their tabs. */}
+        <Route path={PATHS.queue} element={<ActivityPage />} />
+        <Route path={PATHS.activityQueue} element={<ActivityPage />} />
+        <Route path={PATHS.activityHistory} element={<ActivityPage />} />
+        <Route path={PATHS.activityBlocklist} element={<ActivityPage />} />
         {/* Shared: Wanted (routed; reached by direct URL — the v0.4.0 sidebar
             (#116) is the fixed eight sections, and Wanted is not one of them). */}
         <Route path={PATHS.wantedMissing} element={<WantedPage tab="missing" />} />
