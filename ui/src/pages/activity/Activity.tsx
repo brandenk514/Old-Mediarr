@@ -66,10 +66,11 @@ export function ActivityPage() {
   const tab = tabForPathname(location.pathname)
   const tabRowRef = useRef<HTMLDivElement>(null)
 
-  // #158: the tab row scrolls horizontally at the 480 tier (.activity-tabs,
-  // index.css). Keep the ACTIVE tab in view on mount and on every tab
-  // change (deep-links land on the tab the URL names): 'nearest' on both
-  // axes, so a row that already fits — the current three tabs at 375 —
+  // #158: the tab row is the horizontal scroll container at the mobile
+  // tiers (.activity-tabs, index.css — the 768px block, which covers both
+  // the 375 and 768 tiers). Keep the ACTIVE tab in view on mount and on
+  // every tab change (deep-links land on the tab the URL names): 'nearest'
+  // on both axes, so a row that already fits — the current three tabs —
   // never scrolls the page.
   useEffect(() => {
     const active = tabRowRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')

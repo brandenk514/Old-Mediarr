@@ -207,8 +207,9 @@ async function expectTabRowInView(page: Page, prefix: string) {
   expect(ab.x + ab.width).toBeLessThanOrEqual(wb.x + wb.width + 1)
 }
 
-// AC1 (activity): the tab row is a horizontal scroll container (the 480
-// tier's overflow-x auto) and the active tab is inside the visible extent.
+// AC1 (activity): the tab row is a horizontal scroll container (the 768
+// tier's overflow-x auto, covering both mobile tiers) and the active tab
+// is inside the visible extent.
 async function expectActivityTabRow(page: Page) {
   const tabs = page.locator('.activity-tabs')
   await tabs.waitFor()
