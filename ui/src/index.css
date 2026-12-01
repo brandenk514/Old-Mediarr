@@ -2600,6 +2600,17 @@ button.danger:hover {
 
 /* ---- #118: the unified Discover page (cross-kind poster rows) ---- */
 
+/* The compact KPI strip (issue #151): a wrapping flex row of per-kind
+   cards on wide screens. At the 480 tier (issue #158) it becomes an
+   explicit 2-up grid (5 cards → 2 + 2 + 1) so small-phone widths stay
+   legible. The layout lives here (app CSS) rather than as utility classes
+   so the tier override wins the cascade. */
+.discover-kpi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* One feed row: the row title, the per-kind poster grids, and the
    per-cell grey-out notes. Rows stack with breathing room; the grid
    (.poster-grid) and the notes carry their own spacing. */
@@ -3824,6 +3835,13 @@ button.danger:hover {
      right-edge overlay; the indexers' A–Z .idx-az keeps its own rules). */
   .az-jump:not(.idx-az) {
     display: none;
+  }
+
+  /* #158: the Discover KPI strip goes 2-up (grid-template; 5 cards →
+     2 + 2 + 1) so the counts stay legible at 375px. */
+  .discover-kpi {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
