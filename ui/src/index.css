@@ -3803,6 +3803,13 @@ button.danger:hover {
     grid-template-columns: 1fr;
   }
 
+  /* #158: the About page's key/value grid stacks (the same treatment as
+     the settings form rows — the issue groups Settings + System for the
+     2-column collapse). */
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+
   /* Tables may scroll horizontally inside their card rather than reflow
      (acceptable per the #123 work order). */
   .list-table,
@@ -3882,6 +3889,14 @@ button.danger:hover {
   }
   .activity-tabs::-webkit-scrollbar {
     display: none;
+  }
+
+  /* #158: at 480 the login card goes full-width (the 340px cap is a
+     desktop consideration): it now fills the .login-content's content
+     width, and the content's 1rem horizontal padding is the card's
+     margin. The #155 backdrop is untouched. */
+  .login-card {
+    max-width: 100%;
   }
 }
 

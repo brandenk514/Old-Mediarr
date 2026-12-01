@@ -155,6 +155,81 @@ async function toMoviesList(page: Page) {
   await page.getByTestId('movies-grid').waitFor()
 }
 
+// ---- slice 3 navigation (activity / settings / system) ------------------------------------
+//
+// At the viewports used by the slice-3 blocks (≤768) the bottom tab bar is
+// the navigation surface: the five content kinds sit in the row, everything
+// else (Activity, Calendar, Settings, System) in the "more" panel.
+
+async function openMore(page: Page) {
+  await page.getByTestId('tabbar-more').click()
+  await page.getByTestId('tabbar-panel').waitFor()
+}
+
+async function toActivityPage(page: Page) {
+  await openMore(page)
+  await page.getByTestId('tabbar-panel-item-activity').click()
+  await page.getByTestId('activity-tabs').waitFor()
+}
+
+async function toSettingsPage(page: Page) {
+  await openMore(page)
+  await page.getByTestId('tabbar-panel-item-settings').click()
+  // The shell lands on /settings/media-management (the default section);
+  // the tab row is already up.
+  await page.getByTestId('settings-nav').waitFor()
+}
+
+async function toSystemPage(page: Page) {
+  await openMore(page)
+  await page.getByTestId('tabbar-panel-item-system').click()
+  // The shell lands on /system/status (health + disk + About).
+  await page.getByTestId('system-nav').waitFor()
+}
+
+// AC1/AC3: the TabRow wrapper scrolls horizontally (the #154
+// overflow-x-auto div around the nav), and the ACTIVE tab sits fully
+// inside the wrapper's visible extent (the scrollIntoView keep-in-view).
+async function expectTabRowInView(page: Page, prefix: string) {
+  const nav = page.getByTestId(prefix)
+  await nav.waitFor()
+  const wrap = page.locator(`div:has(> nav[data-testid="${prefix}"])`)
+  const overflowX = await wrap.evaluate((el) => getComputedStyle(el).overflowX)
+  expect(overflowX).toBe('auto')
+  const active = nav.locator('button[aria-current="page"]')
+  expect(await active.count()).toBe(1)
+  const ab = (await active.boundingBox())!
+  const wb = (await wrap.boundingBox())!
+  expect(ab.x).toBeGreaterThanOrEqual(wb.x - 1)
+  expect(ab.x + ab.width).toBeLessThanOrEqual(wb.x + wb.width + 1)
+}
+
+// AC1 (activity): the tab row is a horizontal scroll container (the 480
+// tier's overflow-x auto) and the active tab is inside the visible extent.
+async function expectActivityTabRow(page: Page) {
+  const tabs = page.locator('.activity-tabs')
+  await tabs.waitFor()
+  const overflowX = await tabs.evaluate((el) => getComputedStyle(el).overflowX)
+  expect(overflowX).toBe('auto')
+  const active = tabs.locator('[aria-selected="true"]')
+  expect(await active.count()).toBe(1)
+  const ab = (await active.boundingBox())!
+  const tb = (await tabs.boundingBox())!
+  expect(ab.x).toBeGreaterThanOrEqual(tb.x - 1)
+  expect(ab.x + ab.width).toBeLessThanOrEqual(tb.x + tb.width + 1)
+}
+
+// AC2/AC3: the number of resolved grid tracks of the first matching
+// element (1 = stacked single column, 2 = the desktop two-column layout).
+async function firstGridTrackCount(page: Page, selector: string) {
+  const el = page.locator(selector).first()
+  await el.waitFor()
+  return el.evaluate((e) => {
+    const tracks = getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/)
+    return tracks.length
+  })
+}
+
 // ---- API mocking ---------------------------------------------------------------
 
 // Playwright has no bulk bounding-box helper; collect per index.
@@ -203,6 +278,66 @@ function fulfillApi(page: Page) {
         return route.fulfill(json(discover))
       case '/api/v1/dashboard':
         return route.fulfill(json(dashboard))
+      case '/api/v1/settings/general':
+        return route.fulfill(
+          json({
+            host: '0.0.0.0',
+            port: 8080,
+            base_url: '',
+            ssl: false,
+            auth_enabled: true,
+            auth_pinning: true,
+          }),
+        )
+      case '/api/v1/settings/media-management':
+        return route.fulfill(
+          json({
+            file_management: {},
+            naming: {},
+            movie_naming: {},
+            remote_path_mappings: [],
+            calibre_enabled: false,
+          }),
+        )
+      case '/api/v1/system/health':
+        return route.fulfill(
+          json({
+            checks: [{ check: 'postgres', message: 'ok', severity: 'ok', wiki_link: '' }],
+            ok: 1,
+            warning: 0,
+            error: 0,
+          }),
+        )
+      case '/api/v1/system/disk':
+        return route.fulfill(
+          json({
+            roots: [
+              {
+                path: '/data',
+                exists: true,
+                total_bytes: 1000,
+                used_bytes: 400,
+                free_bytes: 600,
+                usage_pct: 0.4,
+              },
+            ],
+            media_root: '/data',
+            downloads_dir: '/data/downloads',
+          }),
+        )
+      case '/api/v1/system/about':
+        return route.fulfill(
+          json({
+            version: '0.4.0',
+            commit: '0ad4917a',
+            build_time: '2026-11-30T00:00:00Z',
+            go_version: 'go1.24',
+            mode: 'release',
+            started_at: '2026-11-30T12:00:00Z',
+            uptime_seconds: 3600,
+            uptime: '1h 0m',
+          }),
+        )
       default:
         // Unknown API calls degrade gracefully in the UI (per-cell notes,
         // hidden arrows); log them so a fixture gap is visible in the run.
@@ -399,6 +534,163 @@ test.describe('discover rows — 768 tier (768×1024)', () => {
     expect(display).toBe('flex')
 
     // No horizontal page overflow at 768 (AC2).
+    await expectNoPageOverflow(page)
+  })
+})
+
+// ---- slice 3: activity / settings / system / login ---------------------------------------
+
+test.describe('login — 480 tier (375×667)', () => {
+  test.use({ viewport: { width: 375, height: 667 } })
+
+  test('card goes full-width inside the kept backdrop, zero page overflow (AC4)', async ({
+    page,
+  }) => {
+    fulfillApi(page)
+    await page.goto('/login')
+
+    // The #155 backdrop is intact: the gradient surface is always
+    // rendered (the fixture backdrop list is empty, so the artwork layers
+    // and scrim stay out — same as the unit-test fixture).
+    const surface = page.locator('.login-backdrop-surface')
+    await surface.waitFor()
+    expect(await surface.isVisible()).toBe(true)
+
+    // At 480 the card fills the .login-content's content width (the 340px
+    // desktop cap is lifted): card width = content width − 2×1rem padding.
+    const { width: vw, height: vh } = page.viewportSize()!
+    const content = (await page.locator('.login-content').boundingBox())!
+    const card = (await page.locator('.login-card').boundingBox())!
+    expect(Math.abs(card.width - (content.width - 32))).toBeLessThan(2)
+    // Comfortable margin on both sides (the content's 1rem horizontal
+    // padding) and inside the viewport.
+    expect(card.x).toBeGreaterThanOrEqual(15)
+    expect(vw - (card.x + card.width)).toBeGreaterThanOrEqual(15)
+    // The card fits the viewport vertically too (no page scroll needed).
+    expect(card.y + card.height).toBeLessThanOrEqual(vh)
+
+    // Zero horizontal page overflow at 375 (AC4).
+    await expectNoPageOverflow(page)
+  })
+})
+
+test.describe('activity tab row — 480 tier (375×667)', () => {
+  test.use({ viewport: { width: 375, height: 667 } })
+
+  test('tab row scrolls horizontally, active tab in view, no page overflow (AC1)', async ({
+    page,
+  }) => {
+    fulfillApi(page)
+    await login(page)
+    await toActivityPage(page)
+
+    await expectActivityTabRow(page)
+    // The per-tab toolbar (.list-controls) wraps cleanly at this tier
+    // (flex-wrap — the recorded choice: wrap, not scroll).
+    const toolbar = page.getByTestId('queue-controls')
+    await toolbar.waitFor()
+    const wrap = await toolbar.evaluate((el) => getComputedStyle(el).flexWrap)
+    expect(wrap).toBe('wrap')
+
+    await expectNoPageOverflow(page)
+  })
+})
+
+test.describe('activity tab row — 768 tier (768×1024)', () => {
+  test.use({ viewport: { width: 768, height: 1024 } })
+
+  test('tab row is the scroll container, active tab in view, no page overflow (AC1)', async ({
+    page,
+  }) => {
+    fulfillApi(page)
+    await login(page)
+    await toActivityPage(page)
+
+    await expectActivityTabRow(page)
+    await expectNoPageOverflow(page)
+  })
+})
+
+test.describe('settings — 768 tier (768×1024)', () => {
+  test.use({ viewport: { width: 768, height: 1024 } })
+
+  test('form rows stack single-column; tab row scrolls with the active tab in view (AC2)', async ({
+    page,
+  }) => {
+    fulfillApi(page)
+    await login(page)
+    await toSettingsPage(page)
+    // The shell lands on /settings/media-management (the default section).
+    // Switch to General (a known document fixture) for the row assertions.
+    await page.getByTestId('settings-nav-general').click()
+    await page.getByTestId('gen-host').waitFor()
+
+    // The two-column form rows collapse to a single column at the 768
+    // tier: the shared .form-grid class resolves to one track.
+    expect(await firstGridTrackCount(page, '.form-grid')).toBe(1)
+
+    // The label sits ABOVE the control (stacked, not side-by-side).
+    const row = page.locator('.form-grid').first()
+    const lb = (await row.locator('label').boundingBox())!
+    const cb = (await row.locator('input').first().boundingBox())!
+    expect(cb.y).toBeGreaterThan(lb.y + lb.height / 2)
+
+    // The 17-tab settings row scrolls (the #154 overflow-x-auto wrapper),
+    // and the active tab (General) is inside the visible extent.
+    const { scrollWidth, clientWidth } = await page
+      .locator('div:has(> nav[data-testid="settings-nav"])')
+      .evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }))
+    expect(scrollWidth).toBeGreaterThan(clientWidth)
+    await expectTabRowInView(page, 'settings-nav')
+
+    // Switch to a LATER tab (the Indexers hub, near the end of the row):
+    // the keep-in-view effect must bring it into the visible extent.
+    await page.getByTestId('settings-nav-indexers-hub').click()
+    await page.locator('div:has(> nav[data-testid="settings-nav"])').waitFor()
+    await expectTabRowInView(page, 'settings-nav')
+
+    await expectNoPageOverflow(page)
+  })
+})
+
+test.describe('settings — desktop (1280×800)', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('the two-column (wide) form layout is preserved at desktop (AC2)', async ({ page }) => {
+    fulfillApi(page)
+    await login(page)
+    // Desktop: the sidebar rail is the navigation surface (no bottom bar).
+    await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await page.getByTestId('settings-nav').waitFor()
+    await page.getByTestId('settings-nav-general').click()
+    await page.getByTestId('gen-host').waitFor()
+
+    // The shared .form-grid resolves to its two tracks (1fr 2fr).
+    expect(await firstGridTrackCount(page, '.form-grid')).toBe(2)
+
+    await expectNoPageOverflow(page)
+  })
+})
+
+test.describe('system — 768 tier (768×1024)', () => {
+  test.use({ viewport: { width: 768, height: 1024 } })
+
+  test('About grid stacks, the tab row scrolls with the active tab in view, no overflow (AC3)', async ({
+    page,
+  }) => {
+    fulfillApi(page)
+    await login(page)
+    await toSystemPage(page)
+
+    // The About card (part of the Status page) carries the key/value grid;
+    // at the 768 tier it stacks to a single column (the same treatment as
+    // the settings form rows).
+    await page.getByTestId('system-about').waitFor()
+    expect(await firstGridTrackCount(page, '.about-grid')).toBe(1)
+
+    // The 7-tab system row: the scroll container + active tab in view.
+    await expectTabRowInView(page, 'system-nav')
+
     await expectNoPageOverflow(page)
   })
 })
