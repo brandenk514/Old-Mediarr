@@ -3810,6 +3810,26 @@ button.danger:hover {
     grid-template-columns: 1fr;
   }
 
+  /* #158: the activity tab row is the horizontal scroll container at
+     BOTH mobile tiers (375 and 768): nowrap + overflow-x auto, the
+     scrollbar hidden (the design allows it, the row stays tappable).
+     The three current tabs fit at 768 and 375 (verified by the
+     responsive e2e), so today this installs the mechanism for a wider
+     row (a future 4th tab) rather than a visible scroll; the ACTIVE
+     tab is kept in view by Activity.tsx (scrollIntoView). max-width
+     100% bounds the inline-flex row to the content width so
+     overflow-x actually scrolls instead of the row outgrowing it.
+     Desktop is untouched. */
+  .activity-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .activity-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Tables may scroll horizontally inside their card rather than reflow
      (acceptable per the #123 work order). */
   .list-table,
@@ -3870,25 +3890,6 @@ button.danger:hover {
   .discover-kpi {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* #158: the activity tab row scrolls horizontally on small phones
-     (nowrap + overflow-x auto; the scrollbar is hidden — the design
-     allows it, and the row stays tappable). The three current tabs fit
-     at 375 (verified by the responsive e2e at the 480 tier), so today
-     this installs the mechanism for a wider row (a future 4th tab)
-     rather than a visible scroll; the ACTIVE tab is kept in view
-     by Activity.tsx (scrollIntoView). max-width 100% bounds the
-     inline-flex row to the content width so overflow-x actually scrolls
-     instead of the row outgrowing it. Desktop is untouched. */
-  .activity-tabs {
-    max-width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-  }
-  .activity-tabs::-webkit-scrollbar {
-    display: none;
   }
 
   /* #158: at 480 the login card goes full-width (the 340px cap is a
