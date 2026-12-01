@@ -3554,45 +3554,142 @@ button.danger:hover {
 }
 
 /* =========================================================================
-   Responsive shell (issue #123): mobile (≤768px) nav drawer, overflow
-   fixes, and settings/detail adjustments. Desktop (≥769px) rendering is
-   untouched — every rule in this block is inside a max-width media query,
-   except the drawer chrome itself, which only exists in the mobile DOM.
+   Responsive shell (issue #123, re-shaped by issue #158): mobile (≤768px)
+   fixed bottom tab bar, overflow fixes, and settings/detail adjustments.
+   Desktop (≥769px) rendering is untouched — every rule in this block is
+   inside a max-width media query, except the tab-bar chrome itself, which
+   only exists in the mobile DOM.
    ========================================================================= */
 
-/* ---- nav drawer (the rail, re-shown inside a fixed overlay) ---- */
+/* ---- bottom tab bar (#158: the SOLE mobile nav surface, replacing the
+   #123 nav drawer — the Seerr MobileMenu pattern translated into this
+   file's idiom). A fixed bottom bar: an expandable full-nav panel above a
+   primary tab row of the five content kinds + a "more" toggle. The
+   semi-transparent dark surfaces reuse the existing tokens — the bar is
+   the gray-800 content surface at ~92% opacity, the panel the gray-900
+   page surface at ~94% (Seerr's gray-800/90 + gray-900/90, routed through
+   the #147 tokens; no new breakpoint, no new token). ---- */
 
-.drawer-overlay {
+.tabbar {
   position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(0, 0, 0, 0.5);
-}
-
-.drawer {
-  position: absolute;
-  top: 0;
-  left: 0;
   bottom: 0;
-  width: min(85vw, 20rem);
-  background: var(--rail);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-  padding: 0.8rem 0.6rem 1.4rem;
-  outline: none;
+  left: 0;
+  right: 0;
+  z-index: 50;
 }
 
-/* Drawer header: the close button above the (re-shown) rail. The close
-   button carries its own class — the drawer chrome no longer borrows the
-   retired topbar-icon style (issue #148). */
-.drawer-head {
+/* The primary tab row: the five content kinds + the "more" toggle, with a
+   top border, the semi-transparent dark surface, and safe-area bottom
+   padding (notched home indicators on notched phones). */
+.tabbar-row {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--content) 92%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 0 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
+}
+
+/* A tab (and the "more" toggle): the section heroicon above a short
+   label. The active section takes the accent (indigo-500, as in the
+   Seerr reference); color inherits to icon + label. */
+.tabbar-tab {
+  flex: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0.5rem 0.1rem 0.2rem;
+  margin: 0;
+  color: var(--dim);
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.tabbar-tab:hover {
+  color: var(--text);
+}
+
+.tabbar-tab:active {
+  background: var(--panel-2);
+}
+
+.tabbar-tab[aria-current='page'] {
+  color: var(--accent-2);
+}
+
+/* The "more" toggle is a fixed-size sixth slot (icon only, no label). */
+.tabbar-more {
+  flex: 0 0 auto;
+  min-width: 2.5rem;
+}
+
+.tabbar-more[aria-expanded='true'] {
+  color: var(--accent-2);
+}
+
+.tabbar-item-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.tabbar-tab-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* The expandable full-nav panel: slides up from the bar and lists all
+   nine top-level sections (the non-primary ones stay reachable), with the
+   active section highlighted. Dismissible via the close control, Escape,
+   or an outside click (wired in bottom-tab-bar.tsx). */
+.tabbar-panel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+  outline: none;
+  animation: tabbar-panel-in 0.15s ease-out;
+}
+
+@keyframes tabbar-panel-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.tabbar-panel-head {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin: -0.4rem 0.2rem 0.2rem;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
-.drawer-close {
+.tabbar-panel-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tabbar-panel-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3606,35 +3703,56 @@ button.danger:hover {
   line-height: 1;
 }
 
-.drawer-close:hover {
-  background: var(--rail-2);
+.tabbar-panel-close:hover {
+  background: var(--panel-2);
   color: var(--text);
 }
 
-/* The rail keeps its own background/padding in the static desktop shell;
-   inside the drawer the panel carries them. */
-.drawer .rail {
-  width: auto;
-  position: static;
-  height: auto;
-  background: transparent;
-  border-right: none;
-  padding: 0;
-  overflow: visible;
+.tabbar-panel-list {
+  overflow-y: auto;
+  padding: 0.3rem 0.5rem 0.6rem;
+}
+
+.tabbar-panel-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.5rem;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.tabbar-panel-item:hover {
+  background: var(--panel-2);
+}
+
+.tabbar-panel-item[aria-current='page'] {
+  color: var(--accent-2);
+  background: var(--panel-2);
 }
 
 /* ---- ≤768px: content header, content pane, settings, tables ---- */
 
 @media (max-width: 768px) {
-  /* The header keeps the hamburger + search + essentials; the gap tightens
-     for phone widths. */
+  /* #158: the header keeps the search (now full-width) + the essentials —
+     the hamburger is retired; the gap tightens for phone widths. */
   .content-header {
     gap: 0.5rem;
     padding: 0 0.75rem;
   }
 
+  /* #158: the global search goes full-width on mobile (the 520px desktop
+     cap only applies at ≥769px). */
+  .content-search {
+    max-width: none;
+  }
+
+  /* #158: keep the last content above the fixed bottom tab bar. */
   .content {
-    padding: 0.9rem 0.85rem 1.5rem;
+    padding: 0.9rem 0.85rem calc(4rem + env(safe-area-inset-bottom));
   }
 
   /* Settings: the section nav and the pane stack (one column). */
