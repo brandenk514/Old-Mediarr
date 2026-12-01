@@ -19,7 +19,7 @@
 //                tokens for the reference's gray-500 / gray-300)
 //   row      border-b border-gray-600 -> border-b border-border
 //               (--color-border is gray-600, an exact match)
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 
 export interface TabDef {
@@ -54,6 +54,16 @@ export function TabRow({
   // The reference's mobile fallback: a select (sm:hidden) instead of the
   // row (hidden sm:block); sm = 640px.
   const isMobile = useMediaQuery('(max-width: 640px)')
+
+  // #158: the row scrolls horizontally (overflow-x-auto wrapper below) —
+  // keep the ACTIVE tab in view on mount and whenever it changes: a
+  // deep-link (e.g. /settings/general) lands on a section whose tab may be
+  // off-screen (17 settings tabs at the 768 tier). 'nearest' on both axes,
+  // so an in-view tab never scrolls the page vertically.
+  const activeTabRef = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeSlug])
 
   const tabClass = (active: boolean) =>
     [
@@ -103,6 +113,7 @@ export function TabRow({
               key={t.slug}
               type="button"
               aria-current={active ? 'page' : undefined}
+              ref={active ? activeTabRef : undefined}
               className={tabClass(active)}
               onClick={() => onNavigate(t.to)}
               data-testid={`${testIdPrefix}-${t.slug}`}
