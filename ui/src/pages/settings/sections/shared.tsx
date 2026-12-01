@@ -142,8 +142,10 @@ export function SectionCard({
 // Token mapping: the label's text-sm font-bold text-gray-400 becomes
 // text-sm font-semibold text-text-muted (the token scale's muted label
 // weight); the reference's max-w-6xl row and max-w-xl control cap are
-// kept. At <sm the row stacks (label above the control), matching the
-// reference's mobile behavior.
+// kept. The column structure is the shared .form-grid class (index.css):
+// 1fr 2fr on wide screens, and the ≤768px tier collapses it to a single
+// column (label above the control) so every section inherits the mobile
+// stacking from one rule (#158).
 export function FormRow({
   label,
   htmlFor,
@@ -168,7 +170,7 @@ export function FormRow({
   wide?: boolean
 }) {
   return (
-    <div className="mt-4 grid max-w-6xl gap-x-4 gap-y-1 sm:mt-5 sm:grid-cols-3 sm:items-start sm:gap-4">
+    <div className="form-grid mt-4 max-w-6xl gap-x-4 gap-y-1 sm:mt-5 sm:items-start sm:gap-4">
       <label
         htmlFor={htmlFor}
         data-testid={labelTestId}
@@ -184,7 +186,7 @@ export function FormRow({
           <span className="mt-0.5 block text-xs font-normal leading-4">{hint}</span>
         )}
       </label>
-      <div className={`min-w-0 ${wide ? '' : 'max-w-xl'} sm:col-span-2`}>{children}</div>
+      <div className={`min-w-0 ${wide ? '' : 'max-w-xl'}`}>{children}</div>
     </div>
   )
 }

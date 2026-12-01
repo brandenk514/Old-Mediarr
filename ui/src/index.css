@@ -1094,6 +1094,17 @@ button.ghost:hover {
 
 /* ---- settings page (#44) ---- */
 
+/* #154/#158: the two-column settings form row (FormRow in
+   sections/shared.tsx): the label takes one of three equal tracks and the
+   control the other two (1fr 2fr ≡ the reference's grid-cols-3 +
+   col-span-2). The ≤768px responsive tier below collapses the shared class
+   to a single column (label above the control), so EVERY section that
+   composes FormRow inherits the collapse from this one rule. */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+}
+
 .settings .subform {
   margin: 0.5rem 0 0.75rem;
   padding: 0.75rem 1rem;
@@ -3780,6 +3791,16 @@ button.danger:hover {
   }
   .settings-nav {
     position: static;
+  }
+
+  /* #158: the two-column form row (the shared .form-grid class — every
+     FormRow in every settings section, and any System row that composes
+     one) collapses to a single column: the label above the control.
+     Tailwind's own breakpoints can't express this (md: is min-width 768,
+     max-md: is width < 768 — neither matches the max-width: 768px tier at
+     the boundary), so the tier rule lives in the app CSS. */
+  .form-grid {
+    grid-template-columns: 1fr;
   }
 
   /* Tables may scroll horizontally inside their card rather than reflow
