@@ -44,6 +44,7 @@ type Server struct {
 	discoverDeps        *DiscoverDeps
 	discoverPageDeps    *DiscoverPageDeps
 	imagesDeps          *ImagesDeps
+	backdropsDeps       *BackdropsDeps
 	rootFolderDeps      *RootFolderDeps
 	historyDeps         *HistoryDeps
 	blocklistDeps       *BlocklistDeps

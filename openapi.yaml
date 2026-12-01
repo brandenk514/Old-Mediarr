@@ -154,6 +154,38 @@ paths:
           description: Upstream image not found, or cache_images disabled.
         "502":
           description: Upstream fetch failed or answered non-2xx.
+  /api/v1/backdrops:
+    get:
+      tags: [ops]
+      summary: Login page backdrop list.
+      operationId: getBackdrops
+      security: []
+      description: |
+        Upstream TMDB backdrop URLs for the login page's rotating backdrop
+        (issue #155). PUBLIC (no auth, like /version and the image proxy
+        above): the login page consumes it pre-auth.
+
+        The source is the PERSISTED library data only (the movies and TV
+        `backdrop_url` columns, issue #149 Stage A) — no live TMDB fetch:
+        a keyless or empty library answers `[]` (the UI then renders its
+        themed gradient fallback). Movies come first (by id), then TV (by
+        id); duplicates collapse to the first occurrence; the list is
+        capped at 10. Any DB error degrades to `[]` — the endpoint ALWAYS
+        answers 200 with a JSON array (presentation-only data must never
+        5xx the login page).
+
+        The URLs are upstream TMDB URLs (the #149 wire convention: a
+        URL field is the upstream URL, NOT a proxy URL). The UI rewrites
+        them onto the same-origin /api/v1/images proxy before rendering.
+      responses:
+        "200":
+          description: The backdrop URL list; `[]` when the library is empty, keyless, or a DB error occurred.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
   /healthz:
     get:
       tags: [ops]

@@ -595,6 +595,30 @@ func (r *MovieRepo) SetMovieMetadata(ctx context.Context, id int64, meta movies.
 	return nil
 }
 
+// ListBackdropURLs returns the non-empty persisted movie backdrop URLs,
+// oldest movie first (issue #155: the login backdrops route's movie source).
+// In-table duplicates are left in place — the handler dedupes the union.
+func (r *MovieRepo) ListBackdropURLs(ctx context.Context) ([]string, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT backdrop_url
+		FROM movies
+		WHERE backdrop_url <> ''
+		ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("movies: list backdrops: %w", err)
+	}
+	defer func() { _ = rows.Close() }() // rows consumed by the loop above
+	var out []string
+	for rows.Next() {
+		var url string
+		if err := rows.Scan(&url); err != nil {
+			return nil, fmt.Errorf("movies: scan backdrops: %w", err)
+		}
+		out = append(out, url)
+	}
+	return out, rows.Err()
+}
+
 // MovieRows returns the movies the R4 movie calendar renders over: every
 // movie with a known (non-empty) release date, with its monitor flag and the
 // state the status derivation needs (a satisfied wanted row — at most one

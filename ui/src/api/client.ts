@@ -228,6 +228,13 @@ export const client = {
   me: () => request<Me>('GET', '/auth/me'),
   logout: () => clearToken(),
 
+  // ---- login backdrops (#155) ----
+  // PUBLIC pre-auth route (like the /api/v1/images proxy it feeds): the
+  // login page fetches the list before it has a token. The response is
+  // upstream TMDB URLs — the page maps them onto the same-origin proxy
+  // (lib/image-proxy.ts) before rendering; empty/error → gradient fallback.
+  listBackdrops: () => request<string[]>('GET', '/backdrops'),
+
   // ---- movies ----
   listMovies: (q?: ListQuery) => request<PageMovie>('GET', `/movies${buildListQuery(q)}`),
   getMovie: (id: number) => request<Movie>('GET', `/movies/${id}`),

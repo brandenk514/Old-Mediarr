@@ -546,23 +546,135 @@ button.ghost:hover {
   white-space: nowrap;
 }
 
-/* ---- login ---- */
+/* ---- login (#155: cinematic backdrop) ---- */
 
 .login-wrap {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+}
+
+/* Full-viewport backdrop layer, behind everything (aria-hidden in the
+   markup). The gradient surface is ALWAYS rendered: it is the base under
+   the artwork and the fallback when the backdrop list is empty, the
+   fetch fails, or an image fails to load (the detail-hero pattern —
+   same box, no layout shift, no error text). */
+.login-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.login-backdrop-surface {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--panel-2) 0%, var(--surface) 55%, var(--content) 100%);
+}
+
+/* Two stacked layers cross-fade (20 s cycle in Login.tsx). */
+.login-backdrop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 2.5s ease-in-out;
+}
+
+/* Heavy dark scrim over the artwork (the Seerr detail-hero scrim token,
+   plus a flat darkening for the centered card's readability). */
+.login-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    rgba(17, 24, 39, 0.66),
+    var(--color-detail-hero-scrim);
+}
+
+.login-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 380px;
+  padding: 1.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Brand: the favicon mark + wordmark, centered above the card. */
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.2rem;
+}
+
+.login-brand img {
+  width: 40px;
+  height: auto;
+}
+
+.login-brand span {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.65);
 }
 
 .login-card {
   width: 100%;
   max-width: 340px;
+  margin-bottom: 0;
+  /* Glass over the scrim: translucent panel + blur. */
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
 
 .login-card h1 {
   margin: 0 0 0.4rem;
   font-size: 1.4rem;
+}
+
+/* Password field + show/hide toggle: the button sits over the input's
+   right edge (the input keeps its right padding for it). */
+.login-field {
+  position: relative;
+}
+
+.login-field input {
+  padding-right: 2.4rem;
+}
+
+.login-password-toggle {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  margin: 0;
+  padding: 0.3rem 0.4rem;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+}
+
+.login-password-toggle:hover {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+/* Full-width primary pill. */
+.login-submit {
+  width: 100%;
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+  font-size: 0.95rem;
 }
 
 /* ---- list views (#41) ---- */

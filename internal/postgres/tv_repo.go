@@ -143,6 +143,30 @@ func (r *TVRepo) SetSeriesArtwork(ctx context.Context, id int64, posterURL, back
 	return nil
 }
 
+// ListBackdropURLs returns the non-empty persisted TV backdrop URLs,
+// oldest series first (issue #155: the login backdrops route's TV source).
+// In-table duplicates are left in place — the handler dedupes the union.
+func (r *TVRepo) ListBackdropURLs(ctx context.Context) ([]string, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT backdrop_url
+		FROM tv_series
+		WHERE backdrop_url <> ''
+		ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("tv: list backdrops: %w", err)
+	}
+	defer func() { _ = rows.Close() }() // rows consumed by the loop above
+	var out []string
+	for rows.Next() {
+		var url string
+		if err := rows.Scan(&url); err != nil {
+			return nil, fmt.Errorf("tv: scan backdrops: %w", err)
+		}
+		out = append(out, url)
+	}
+	return out, rows.Err()
+}
+
 // SetSeriesMetadata persists the provider metadata the enrichment
 // reported (issue #157), so list reads serve it without a per-row
 // provider call (the #150 movie pattern). The columns are NOT NULL with

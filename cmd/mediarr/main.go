@@ -411,6 +411,15 @@ func run(logSvc *system.LogService) error {
 		Settings: settingsRepo,
 	})
 
+	// --- Login backdrops (issue #155) -----------------------------------
+	// The login page's backdrop source: the persisted movie + TV backdrop
+	// URLs (public, pre-auth, like the image proxy it feeds). An empty
+	// library or a DB error degrades to [] in the handler — never a 5xx.
+	srv.SetBackdrops(&api.BackdropsDeps{
+		Movies: postgres.NewMovieRepo(pg.DB()),
+		TV:     postgres.NewTVRepo(pg.DB()),
+	})
+
 	// --- Movies pipeline -----------------------------------------------
 	// M1: wire the movie pipeline end-to-end. The running service uses a fake
 	// indexer + mock download client to prove the architecture; real indexer
