@@ -13,7 +13,7 @@ export function ActivityCardView({ card, testId }: { card: ActivityCardModel; te
 
   return (
     <div
-      className="discover-activity-card w-72 shrink-0 overflow-hidden rounded-lg border border-border bg-surface"
+      className="discover-activity-card w-72 min-w-72 shrink-0 overflow-hidden rounded-lg border border-border bg-surface"
       data-testid={testId}
       title={card.title}
     >

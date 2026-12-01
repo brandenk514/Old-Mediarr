@@ -442,10 +442,44 @@ describe('DetailShell (shared chrome)', () => {
     })
     const panel = screen.getByTestId('detail-hero-panel')
     expect(panel).toContainElement(screen.getByTestId('shell-panel-content'))
-    // The panel is part of the hero (right of the main column).
+    // Desktop (>768): the panel is part of the hero (right of the main column).
     expect(screen.getByTestId('detail-hero').contains(panel)).toBe(true)
     unmount()
     expect(screen.queryByTestId('detail-hero-panel')).not.toBeInTheDocument()
+  })
+
+  // issue #158: at the 768 tier the metadata card drops below the kind body
+  // sections — the placement is asserted by DOM order (the mechanism that
+  // keeps it mechanically checkable). The test setup provides a
+  // desktop-default matchMedia; stub the mobile predicate here.
+  it('at the 768 tier renders the info panel AFTER the body sections, out of the hero', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        media: '(max-width: 768px)',
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    )
+    try {
+      renderShell({
+        infoPanel: <span data-testid="shell-panel-content">ratings + metadata</span>,
+        children: <div data-testid="shell-body">body section</div>,
+      })
+      const panel = screen.getByTestId('detail-hero-panel')
+      expect(panel).toContainElement(screen.getByTestId('shell-panel-content'))
+      // Out of the hero (the hero body keeps only poster + main column)…
+      expect(screen.getByTestId('detail-hero').contains(panel)).toBe(false)
+      // …and in the DOM AFTER the body section (the panel is the last
+      // element of the page).
+      const body = screen.getByTestId('shell-body')
+      expect(panel.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+      const page = screen.getByTestId('movie-detail')
+      expect(page.lastElementChild).toBe(panel)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
@@ -477,6 +511,39 @@ describe('DetailShell across the four detail routes', () => {
     const actions = screen.getByTestId('detail-actions')
     expect(actions).toContainElement(screen.getByTestId('movie-detail-refresh'))
     expect(actions).toContainElement(screen.getByTestId('movie-detail-search'))
+  })
+
+  it('movie: at the 768 tier the metadata card drops below the body sections', async () => {
+    // issue #158: the 768 tier moves the panel out of the hero — movie is
+    // the reference page for that assertion (the shell unit test covers the
+    // mechanism; this covers the real page + real panel content).
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        media: '(max-width: 768px)',
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    )
+    try {
+      renderRoute('/movies/7')
+      await screen.findByTestId('movie-detail')
+
+      const panel = screen.getByTestId('detail-hero-panel')
+      const hero = screen.getByTestId('detail-hero')
+      // Out of the hero…
+      expect(hero.contains(panel)).toBe(false)
+      // …below the body sections in DOM order (after the files card, the
+      // last section), and still on the page.
+      const files = screen.getByTestId('movie-detail-files')
+      expect(panel.compareDocumentPosition(files) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+      const page = screen.getByTestId('movie-detail')
+      expect(page).toContainElement(panel)
+      expect(page.lastElementChild).toBe(panel)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('movie: Search Movie still runs the pipeline and reports via the shared status line', async () => {

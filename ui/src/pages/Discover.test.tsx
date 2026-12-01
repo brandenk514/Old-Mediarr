@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -205,6 +205,34 @@ describe('row set', () => {
     // The track is keyboard reachable (tabIndex 0) and labelled.
     const track = screen.getByRole('group', { name: 'Trending' })
     expect(track).toHaveAttribute('tabindex', '0')
+  })
+
+  // issue #158: the track is keyboard scrollable (Arrow/Home/End drive the
+  // native scroll). jsdom has no element scroll API, so the handlers are
+  // spied on the instance — the assertion is on the WIRING (key → scroll
+  // call with the page-size step), which is the responsive mechanism.
+  it('the scroll track responds to ArrowLeft/ArrowRight/Home/End with scroll calls', async () => {
+    renderDiscover()
+    await screen.findByTestId('discover-row-studios')
+
+    const track = screen.getByRole('group', { name: 'Trending' }) as HTMLDivElement
+    const scrollBy = vi.fn()
+    const scrollTo = vi.fn()
+    Object.defineProperty(track, 'scrollBy', { value: scrollBy, configurable: true })
+    Object.defineProperty(track, 'scrollTo', { value: scrollTo, configurable: true })
+
+    fireEvent.keyDown(track, { key: 'ArrowRight' })
+    expect(scrollBy).toHaveBeenCalledWith({ left: 320, behavior: 'smooth' })
+    fireEvent.keyDown(track, { key: 'ArrowLeft' })
+    expect(scrollBy).toHaveBeenCalledWith({ left: -320, behavior: 'smooth' })
+    fireEvent.keyDown(track, { key: 'Home' })
+    expect(scrollTo).toHaveBeenCalledWith({ left: 0, behavior: 'smooth' })
+    fireEvent.keyDown(track, { key: 'End' })
+    expect(scrollTo).toHaveBeenCalledTimes(2)
+    // Unrelated keys are ignored (no preventDefault, no scroll).
+    const calls = scrollBy.mock.calls.length + scrollTo.mock.calls.length
+    fireEvent.keyDown(track, { key: 'Enter' })
+    expect(scrollBy.mock.calls.length + scrollTo.mock.calls.length).toBe(calls)
   })
 })
 
@@ -543,5 +571,58 @@ describe('empty and failure modes', () => {
     expect(await screen.findByText('The summary counts could not be loaded.')).toBeInTheDocument()
     // …and the feed rows still render.
     expect(await screen.findByTestId('discover-card-trending-movie-603')).toHaveTextContent('Dune')
+  })
+})
+
+// ---- responsive layout (issue #158) -------------------------------------------------
+//
+// jsdom computes no layout, so the viewport-level checks (KPI 2-up at 375,
+// row overflow at 375/768, no page overflow) are verified in the e2e spec
+// (e2e/issue-158-responsive.spec.ts, real Chromium at both widths). What
+// the unit layer asserts here is the MECHANISM: the classes that carry the
+// responsive rules.
+
+describe('responsive layout (issue #158)', () => {
+  it('the KPI strip carries its app-CSS layout class (flex; 2-up grid at the 480 tier)', async () => {
+    vi.mocked(client.getDashboard).mockResolvedValue(
+      dashFixture({
+        libraries: [
+          { kind: 'movie', label: 'Movies', count: 3, wants: 2, queue: 1 },
+          { kind: 'tv', label: 'TV', count: 4, wants: 0, queue: 0 },
+          { kind: 'music', label: 'Music', count: 1, wants: 0, queue: 0 },
+          { kind: 'book', label: 'Books', count: 2, wants: 0, queue: 0 },
+        ],
+        totals: { libraries: 4, wants: 2, queue: 1 },
+      }),
+    )
+    renderDiscover()
+    const kpi = await screen.findByTestId('discover-kpi')
+    // The layout is the app CSS (.discover-kpi), not utility classes: the
+    // 480 tier swaps it to an explicit 2-up grid (5 cards → 2 + 2 + 1).
+    expect(kpi).toHaveClass('discover-kpi')
+    expect(kpi).not.toHaveClass('flex')
+    expect(kpi.children).toHaveLength(5) // 4 kinds + total
+  })
+
+  it('the landscape activity cards keep a fixed 288px (w-72) min-width so text stays legible at 375', async () => {
+    vi.mocked(client.getDashboard).mockResolvedValue(
+      dashFixture({
+        recent_history: [
+          { kind: 'music', name: 'H Music', event: 'download', detail: '', at: '2026-11-27T12:00:00Z' },
+        ],
+      }),
+    )
+    renderDiscover()
+    const card = await screen.findByTestId('discover-card-recentActivity-history-0')
+    // w-72 = 18rem = 288px width; min-w-72 + shrink-0 = it can never
+    // shrink below that inside the scroll track.
+    expect(card).toHaveClass('w-72', 'min-w-72', 'shrink-0')
+  })
+
+  it('every row track is the overflow-x scroll container (class, not per-row utilities)', async () => {
+    renderDiscover()
+    await screen.findByTestId('discover-row-studios')
+    const tracks = document.querySelectorAll('.discover-row-track')
+    expect(tracks).toHaveLength(10)
   })
 })

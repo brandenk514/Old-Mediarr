@@ -1094,6 +1094,17 @@ button.ghost:hover {
 
 /* ---- settings page (#44) ---- */
 
+/* #154/#158: the two-column settings form row (FormRow in
+   sections/shared.tsx): the label takes one of three equal tracks and the
+   control the other two (1fr 2fr ≡ the reference's grid-cols-3 +
+   col-span-2). The ≤768px responsive tier below collapses the shared class
+   to a single column (label above the control), so EVERY section that
+   composes FormRow inherits the collapse from this one rule. */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+}
+
 .settings .subform {
   margin: 0.5rem 0 0.75rem;
   padding: 0.75rem 1rem;
@@ -2363,6 +2374,13 @@ button.danger:hover {
   font-size: 0.78rem;
 }
 
+/* Mobile (issue #158): the panel renders below the kind body sections
+   (outside the hero) — full-width with page-level spacing. */
+.detail-panel-below {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
 .detail-panel-ratings {
   display: flex;
   flex-wrap: wrap;
@@ -2592,6 +2610,17 @@ button.danger:hover {
 }
 
 /* ---- #118: the unified Discover page (cross-kind poster rows) ---- */
+
+/* The compact KPI strip (issue #151): a wrapping flex row of per-kind
+   cards on wide screens. At the 480 tier (issue #158) it becomes an
+   explicit 2-up grid (5 cards → 2 + 2 + 1) so small-phone widths stay
+   legible. The layout lives here (app CSS) rather than as utility classes
+   so the tier override wins the cascade. */
+.discover-kpi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 
 /* One feed row: the row title, the per-kind poster grids, and the
    per-cell grey-out notes. Rows stack with breathing room; the grid
@@ -3554,45 +3583,142 @@ button.danger:hover {
 }
 
 /* =========================================================================
-   Responsive shell (issue #123): mobile (≤768px) nav drawer, overflow
-   fixes, and settings/detail adjustments. Desktop (≥769px) rendering is
-   untouched — every rule in this block is inside a max-width media query,
-   except the drawer chrome itself, which only exists in the mobile DOM.
+   Responsive shell (issue #123, re-shaped by issue #158): mobile (≤768px)
+   fixed bottom tab bar, overflow fixes, and settings/detail adjustments.
+   Desktop (≥769px) rendering is untouched — every rule in this block is
+   inside a max-width media query, except the tab-bar chrome itself, which
+   only exists in the mobile DOM.
    ========================================================================= */
 
-/* ---- nav drawer (the rail, re-shown inside a fixed overlay) ---- */
+/* ---- bottom tab bar (#158: the SOLE mobile nav surface, replacing the
+   #123 nav drawer — the Seerr MobileMenu pattern translated into this
+   file's idiom). A fixed bottom bar: an expandable full-nav panel above a
+   primary tab row of the five content kinds + a "more" toggle. The
+   semi-transparent dark surfaces reuse the existing tokens — the bar is
+   the gray-800 content surface at ~92% opacity, the panel the gray-900
+   page surface at ~94% (Seerr's gray-800/90 + gray-900/90, routed through
+   the #147 tokens; no new breakpoint, no new token). ---- */
 
-.drawer-overlay {
+.tabbar {
   position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(0, 0, 0, 0.5);
-}
-
-.drawer {
-  position: absolute;
-  top: 0;
-  left: 0;
   bottom: 0;
-  width: min(85vw, 20rem);
-  background: var(--rail);
-  border-right: 1px solid var(--border);
-  overflow-y: auto;
-  padding: 0.8rem 0.6rem 1.4rem;
-  outline: none;
+  left: 0;
+  right: 0;
+  z-index: 50;
 }
 
-/* Drawer header: the close button above the (re-shown) rail. The close
-   button carries its own class — the drawer chrome no longer borrows the
-   retired topbar-icon style (issue #148). */
-.drawer-head {
+/* The primary tab row: the five content kinds + the "more" toggle, with a
+   top border, the semi-transparent dark surface, and safe-area bottom
+   padding (notched home indicators on notched phones). */
+.tabbar-row {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--content) 92%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 0 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
+}
+
+/* A tab (and the "more" toggle): the section heroicon above a short
+   label. The active section takes the accent (indigo-500, as in the
+   Seerr reference); color inherits to icon + label. */
+.tabbar-tab {
+  flex: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0.5rem 0.1rem 0.2rem;
+  margin: 0;
+  color: var(--dim);
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
+.tabbar-tab:hover {
+  color: var(--text);
+}
+
+.tabbar-tab:active {
+  background: var(--panel-2);
+}
+
+.tabbar-tab[aria-current='page'] {
+  color: var(--accent-2);
+}
+
+/* The "more" toggle is a fixed-size sixth slot (icon only, no label). */
+.tabbar-more {
+  flex: 0 0 auto;
+  min-width: 2.5rem;
+}
+
+.tabbar-more[aria-expanded='true'] {
+  color: var(--accent-2);
+}
+
+.tabbar-item-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.tabbar-tab-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* The expandable full-nav panel: slides up from the bar and lists all
+   nine top-level sections (the non-primary ones stay reachable), with the
+   active section highlighted. Dismissible via the close control, Escape,
+   or an outside click (wired in bottom-tab-bar.tsx). */
+.tabbar-panel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--border);
+  outline: none;
+  animation: tabbar-panel-in 0.15s ease-out;
+}
+
+@keyframes tabbar-panel-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.tabbar-panel-head {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  margin: -0.4rem 0.2rem 0.2rem;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
-.drawer-close {
+.tabbar-panel-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tabbar-panel-close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3606,35 +3732,56 @@ button.danger:hover {
   line-height: 1;
 }
 
-.drawer-close:hover {
-  background: var(--rail-2);
+.tabbar-panel-close:hover {
+  background: var(--panel-2);
   color: var(--text);
 }
 
-/* The rail keeps its own background/padding in the static desktop shell;
-   inside the drawer the panel carries them. */
-.drawer .rail {
-  width: auto;
-  position: static;
-  height: auto;
-  background: transparent;
-  border-right: none;
-  padding: 0;
-  overflow: visible;
+.tabbar-panel-list {
+  overflow-y: auto;
+  padding: 0.3rem 0.5rem 0.6rem;
+}
+
+.tabbar-panel-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.5rem;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.tabbar-panel-item:hover {
+  background: var(--panel-2);
+}
+
+.tabbar-panel-item[aria-current='page'] {
+  color: var(--accent-2);
+  background: var(--panel-2);
 }
 
 /* ---- ≤768px: content header, content pane, settings, tables ---- */
 
 @media (max-width: 768px) {
-  /* The header keeps the hamburger + search + essentials; the gap tightens
-     for phone widths. */
+  /* #158: the header keeps the search (now full-width) + the essentials —
+     the hamburger is retired; the gap tightens for phone widths. */
   .content-header {
     gap: 0.5rem;
     padding: 0 0.75rem;
   }
 
+  /* #158: the global search goes full-width on mobile (the 520px desktop
+     cap only applies at ≥769px). */
+  .content-search {
+    max-width: none;
+  }
+
+  /* #158: keep the last content above the fixed bottom tab bar. */
   .content {
-    padding: 0.9rem 0.85rem 1.5rem;
+    padding: 0.9rem 0.85rem calc(4rem + env(safe-area-inset-bottom));
   }
 
   /* Settings: the section nav and the pane stack (one column). */
@@ -3646,6 +3793,43 @@ button.danger:hover {
     position: static;
   }
 
+  /* #158: the two-column form row (the shared .form-grid class — every
+     FormRow in every settings section, and any System row that composes
+     one) collapses to a single column: the label above the control.
+     Tailwind's own breakpoints can't express this (md: is min-width 768,
+     max-md: is width < 768 — neither matches the max-width: 768px tier at
+     the boundary), so the tier rule lives in the app CSS. */
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* #158: the About page's key/value grid stacks (the same treatment as
+     the settings form rows — the issue groups Settings + System for the
+     2-column collapse). */
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* #158: the activity tab row is the horizontal scroll container at
+     BOTH mobile tiers (375 and 768): nowrap + overflow-x auto, the
+     scrollbar hidden (the design allows it, the row stays tappable).
+     The three current tabs fit at 768 and 375 (verified by the
+     responsive e2e), so today this installs the mechanism for a wider
+     row (a future 4th tab) rather than a visible scroll; the ACTIVE
+     tab is kept in view by Activity.tsx (scrollIntoView). max-width
+     100% bounds the inline-flex row to the content width so
+     overflow-x actually scrolls instead of the row outgrowing it.
+     Desktop is untouched. */
+  .activity-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .activity-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Tables may scroll horizontally inside their card rather than reflow
      (acceptable per the #123 work order). */
   .list-table,
@@ -3654,18 +3838,19 @@ button.danger:hover {
     overflow-x: auto;
   }
 
-  /* The detail/calendar toolbar's button row (fixed-min-width buttons)
-     scrolls horizontally inside the page rather than widening it — same
-     allowance as tables. No effect on desktop (≥769px). */
+  /* The detail + list-page toolbars' button row (fixed-min-width buttons)
+     scrolls horizontally inside the page rather than wrapping or widening
+     it — nowrap so the overflow actually scrolls. Same allowance as tables.
+     No effect on desktop (≥769px). (#158) */
   .toolbar {
     overflow-x: auto;
+    flex-wrap: nowrap;
   }
-}
 
-/* ---- ≤480px: small phones (375px) ---- */
-
-@media (max-width: 480px) {
-  /* The detail hero stacks: poster above the metadata, panel below. */
+  /* #158: the detail hero stacks at the 768 tier (the rule set used to
+     trigger at 480 only): poster above the title column. The info panel is
+     out of the hero at this tier (DetailShell renders it below the body
+     sections) — width 100% covers the below placement. */
   .detail-hero-body {
     flex-direction: column;
     padding: 2.25rem 1rem 0.9rem;
@@ -3678,6 +3863,41 @@ button.danger:hover {
   }
   .detail-hero-panel {
     width: 100%;
+  }
+
+  /* #158: the TV season accordions stack — each episode row collapses to a
+     single column (S#E# / title / monitor toggle) at phone widths. */
+  .seasons .lt-row {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+  .seasons .lt-row .lt-name {
+    white-space: normal;
+  }
+}
+
+/* ---- ≤480px: small phones (375px) ---- */
+
+@media (max-width: 480px) {
+  /* #158: the poster-grid A–Z jump bar hides on small phones (a fixed
+     right-edge overlay; the indexers' A–Z .idx-az keeps its own rules). */
+  .az-jump:not(.idx-az) {
+    display: none;
+  }
+
+  /* #158: the Discover KPI strip goes 2-up (grid-template; 5 cards →
+     2 + 2 + 1) so the counts stay legible at 375px. */
+  .discover-kpi {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* #158: at 480 the login card goes full-width (the 340px cap is a
+     desktop consideration): it now fills the .login-content's content
+     width, and the content's 1rem horizontal padding is the card's
+     margin. The #155 backdrop is untouched. */
+  .login-card {
+    max-width: 100%;
   }
 }
 

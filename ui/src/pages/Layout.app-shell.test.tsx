@@ -265,14 +265,13 @@ describe('nav markup (issue #148)', () => {
     expect(header?.textContent).not.toMatch(GLYPH_OR_EMOJI)
   })
 
-  it('uses no emoji/unicode-glyph icon characters in the mobile drawer', async () => {
+  it('uses no emoji/unicode-glyph icon characters in the mobile bottom bar', () => {
     stubMobile(true)
     stubVersion('')
-    const user = userEvent.setup()
     renderShell()
-    await user.click(await screen.findByTestId('nav-toggle'))
-    const drawer = await screen.findByTestId('nav-drawer')
-    expect(drawer.textContent).not.toMatch(GLYPH_OR_EMOJI)
+    const bar = screen.getByTestId('bottom-tab-bar')
+    expect(bar).not.toBeNull()
+    expect(bar.textContent).not.toMatch(GLYPH_OR_EMOJI)
   })
 })
 

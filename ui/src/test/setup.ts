@@ -17,3 +17,15 @@ window.matchMedia =
     removeListener: () => {},
     dispatchEvent: () => false,
   }))
+
+// jsdom does not implement Element.prototype.scrollIntoView (the responsive
+// tab rows call it to keep the active tab in view, issue #158). Install a
+// no-op polyfill so the app code runs; tests that assert the scroll behavior
+// spy on it (the spy replaces this no-op and mockRestore puts it back).
+if (typeof Element !== 'undefined' && !('scrollIntoView' in Element.prototype)) {
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    value: () => {},
+    configurable: true,
+    writable: true,
+  })
+}

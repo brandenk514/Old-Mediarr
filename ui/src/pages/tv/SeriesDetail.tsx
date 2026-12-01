@@ -374,7 +374,7 @@ export function SeriesDetailPage() {
         seasons.map(([season, eps]) => {
           const open = openSeasons.has(season)
           return (
-            <div className="list-table" key={season} data-testid={`season-${season}`}>
+            <div className="list-table seasons" key={season} data-testid={`season-${season}`}>
               {/* Season-level monitor (issue #152): seasons are implicit
                   server-side — SetSeasonMonitored fans out to every known
                   episode — so the toggle derives its state from the

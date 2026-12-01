@@ -16,7 +16,7 @@ const KIND_LIST_ROUTE: Record<string, string> = {
 export function SummaryStrip({ dash, testId }: { dash: Dashboard; testId?: string }) {
   const { libraries, totals } = dash
   return (
-    <div className="discover-kpi flex flex-wrap gap-2" data-testid={testId ?? 'discover-kpi'}>
+    <div className="discover-kpi" data-testid={testId ?? 'discover-kpi'}>
       {libraries.map((l) => {
         const route = KIND_LIST_ROUTE[l.kind]
         return (
