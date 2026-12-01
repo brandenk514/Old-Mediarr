@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { client } from '../../api/client'
 import { ActivityPage, tabForPathname } from './Activity'
 
@@ -99,5 +99,37 @@ describe('ActivityPage (tab ↔ route sync)', () => {
     expect(screen.getByTestId('activity-tab-history')).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByTestId('activity-tab-queue')).toHaveAttribute('aria-selected', 'false')
     expect(screen.queryByTestId('queue-controls')).not.toBeInTheDocument()
+  })
+})
+
+// #158: the tab row is horizontally scrollable at the 480 tier, and the
+// active tab is kept in view (scrollIntoView) on mount and on change.
+describe('ActivityPage (active tab kept in view, #158)', () => {
+  let scrollIntoView: ReturnType<typeof vi.spyOn>
+
+  // The global setup polyfills the no-op scrollIntoView (jsdom lacks it);
+  // the spy replaces it so the scroll behavior is observable.
+  beforeEach(() => {
+    scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    scrollIntoView.mockRestore()
+  })
+
+  it('brings the active tab into view on mount and again on tab change', async () => {
+    const user = userEvent.setup()
+    // Deep-link to the LAST tab: the mount effect must scroll it into view,
+    // and clicking another tab must scroll the new active tab.
+    renderAt('/activity/blocklist')
+    await screen.findByTestId('activity-tab-blocklist')
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1))
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+
+    await user.click(screen.getByTestId('activity-tab-queue'))
+    await waitFor(() =>
+      expect(screen.getByTestId('activity-tab-queue')).toHaveAttribute('aria-selected', 'true'),
+    )
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
   })
 })

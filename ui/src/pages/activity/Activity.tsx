@@ -32,6 +32,7 @@
 // DEALINGS IN THE SOFTWARE.
 // ---------------------------------------------------------------------------
 
+import { useEffect, useRef } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { BlocklistPanel } from './blocklist-panel'
 import { HistoryPanel } from './history-panel'
@@ -63,12 +64,30 @@ export function tabForPathname(pathname: string): ActivityTab {
 export function ActivityPage() {
   const location = useLocation()
   const tab = tabForPathname(location.pathname)
+  const tabRowRef = useRef<HTMLDivElement>(null)
+
+  // #158: the tab row scrolls horizontally at the 480 tier (.activity-tabs,
+  // index.css). Keep the ACTIVE tab in view on mount and on every tab
+  // change (deep-links land on the tab the URL names): 'nearest' on both
+  // axes, so a row that already fits — the current three tabs at 375 —
+  // never scrolls the page.
+  useEffect(() => {
+    const active = tabRowRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab])
+
   return (
     <div className="list-page" data-testid="activity-page">
       <div className="page-head">
         <h2 data-testid="activity-page-title">Activity</h2>
       </div>
-      <div className="segmented activity-tabs" role="tablist" aria-label="Activity" data-testid="activity-tabs">
+      <div
+        ref={tabRowRef}
+        className="segmented activity-tabs"
+        role="tablist"
+        aria-label="Activity"
+        data-testid="activity-tabs"
+      >
         {ACTIVITY_TABS.map(({ tab: t, label }) => (
           <NavLink
             key={t}
