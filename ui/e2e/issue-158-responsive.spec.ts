@@ -145,8 +145,11 @@ async function login(page: Page) {
   await page.getByLabel('Username').fill('tester')
   await page.locator('input[type="password"]').fill('password')
   await page.getByRole('button', { name: 'Sign in' }).click()
-  // Login lands on home → the Discover page; the tab bar is the shell.
-  await page.getByTestId('bottom-tab-bar').waitFor()
+  // Login lands on home → the Discover page. The KPI strip is the
+  // shell-agnostic anchor: the bottom tab bar only exists at ≤768, so a
+  // desktop-width login (the AC2 "desktop preserved" block) must not wait
+  // for it.
+  await page.getByTestId('discover-kpi').waitFor()
 }
 
 /** Navigate (SPA) to the Movies list via the bottom tab bar. */
@@ -278,6 +281,38 @@ function fulfillApi(page: Page) {
         return route.fulfill(json(discover))
       case '/api/v1/dashboard':
         return route.fulfill(json(dashboard))
+      case '/api/v1/root-folders':
+        return route.fulfill(
+          json([
+            {
+              ID: 1,
+              Path: '/data',
+              Name: '',
+              CreatedAt: '2026-11-01T00:00:00Z',
+              FreeSpace: 600000000000,
+            },
+          ]),
+        )
+      case '/api/v1/profiles':
+        return route.fulfill(json({ profiles: ['Default'], default: 'Default' }))
+      case '/api/v1/settings/profiles':
+        return route.fulfill(json({ book_metadata_profiles: [] }))
+      case '/api/v1/indexers':
+        return route.fulfill(json([]))
+      case '/api/v1/indexer/definitions':
+        return route.fulfill(json([]))
+      case '/api/v1/settings/download-clients':
+        return route.fulfill(json([]))
+      case '/api/v1/indexers/stats/summary':
+        return route.fulfill(
+          json({
+            active_indexers: 0,
+            active_apps: 0,
+            total_queries: 0,
+            total_grabs: 0,
+            series: { queries: [], grabs: [], by_indexer: [] },
+          }),
+        )
       case '/api/v1/settings/general':
         return route.fulfill(
           json({
@@ -643,10 +678,35 @@ test.describe('settings — 768 tier (768×1024)', () => {
     expect(scrollWidth).toBeGreaterThan(clientWidth)
     await expectTabRowInView(page, 'settings-nav')
 
-    // Switch to a LATER tab (the Indexers hub, near the end of the row):
-    // the keep-in-view effect must bring it into the visible extent.
+    // Switch to a LATER tab (the Indexers hub): the click navigates to a
+    // DIFFERENT route (/indexers), which swaps the settings shell for the
+    // indexer shell — a fresh tab row. The URL updates before React
+    // commits the new shell, so waitFor the DOM (the fresh row has the
+    // HUB tab active; the stale row has General active).
     await page.getByTestId('settings-nav-indexers-hub').click()
-    await page.locator('div:has(> nav[data-testid="settings-nav"])').waitFor()
+    await page.waitForFunction(() => {
+      const nav = document.querySelector('nav[data-testid="settings-nav"]')
+      return (
+        nav?.querySelector('button[aria-current="page"]')?.getAttribute(
+          'data-testid',
+        ) === 'settings-nav-indexers-hub'
+      )
+    })
+    await expectTabRowInView(page, 'settings-nav')
+
+    // Prove the keep-in-view effect (scrollIntoView in the tab-row
+    // primitive) deterministically: a NATIVE click on a later tab (no
+    // Playwright pre-click scroll), from a fresh row mounted at scroll 0
+    // (the /indexers shell). General is the LAST tab — out of view at
+    // scroll 0 — so only the keep-in-view effect can bring it into the
+    // visible extent after the /settings/general shell swap.
+    await page.evaluate(() => {
+      const el = document.querySelector(
+        '[data-testid="settings-nav-general"]',
+      ) as HTMLElement | null
+      el?.click()
+    })
+    await page.getByTestId('gen-host').waitFor()
     await expectTabRowInView(page, 'settings-nav')
 
     await expectNoPageOverflow(page)
@@ -660,7 +720,8 @@ test.describe('settings — desktop (1280×800)', () => {
     fulfillApi(page)
     await login(page)
     // Desktop: the sidebar rail is the navigation surface (no bottom bar).
-    await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    // The rail renders items as BUTTONS (SidebarItem), not links.
+    await page.getByTestId('rail-settings').click()
     await page.getByTestId('settings-nav').waitFor()
     await page.getByTestId('settings-nav-general').click()
     await page.getByTestId('gen-host').waitFor()
