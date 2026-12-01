@@ -2,16 +2,17 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { client } from '../api/client'
 import { AuthProvider } from '../auth/AuthContext'
 import { Layout } from './Layout'
 
-// The top bar fetches /version raw; keep it off the network in tests.
+// The shell's version pill fetches /version raw; keep it off the network
+// in tests.
 vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }))
 
 vi.mock('../api/client', () => ({
   client: {
-    // The drawer's Sidebar polls the health badge endpoint.
+    // The sidebar's health badge endpoint (the rail keeps polling it; the
+    // bottom bar omits badges in v1, issue #158).
     getSystemHealth: vi.fn().mockResolvedValue({ checks: [], ok: 1, warning: 0, error: 0 }),
   },
 }))
@@ -66,6 +67,8 @@ function renderLayoutWithLocationProbe(initial = '/library') {
   }
 }
 
+// The nine top-level section ids (nav.ts SECTIONS order) — every one must
+// stay reachable from the mobile shell, now via the bottom bar's panel.
 const RAIL_IDS = [
   'discover',
   'movie',
@@ -78,141 +81,192 @@ const RAIL_IDS = [
   'system',
 ]
 
+// #148's always-visible top-level kind rows — the bar's primary tabs.
+const PRIMARY_IDS = ['discover', 'movie', 'tv', 'music', 'book']
+
 beforeEach(() => vi.clearAllMocks())
 afterEach(() => vi.unstubAllGlobals())
 
-describe('mobile nav drawer (issue #123)', () => {
-  it('renders no menu toggle at desktop widths (rail stays visible)', () => {
+describe('mobile bottom tab bar (issue #158, replaces the #123 nav drawer)', () => {
+  it('renders the fixed bottom bar with the 5 primary tabs; hamburger and drawer are gone', () => {
+    stubMobile(true)
+    renderLayout()
+    // The bar is a direct child of the app root (the fixed bottom chrome;
+    // position: fixed; bottom: 0 lives on .tabbar in index.css).
+    const bar = screen.getByTestId('bottom-tab-bar')
+    expect(bar).toHaveClass('tabbar')
+    expect(bar.parentElement).toHaveClass('app')
+    // The five primary tabs (nav.ts SECTIONS order) are in the bar…
+    for (const id of PRIMARY_IDS) {
+      expect(bar).toContainElement(screen.getByTestId(`tabbar-tab-${id}`))
+    }
+    // …the "more" toggle is there too…
+    expect(bar).toContainElement(screen.getByTestId('tabbar-more'))
+    // …and the #123 hamburger + drawer are GONE from the mobile shell.
+    expect(screen.queryByTestId('nav-toggle')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('nav-drawer')).not.toBeInTheDocument()
+    // The fixed rail is hidden from the mobile shell (no duplicate nav).
+    expect(screen.queryByTestId('rail-discover')).not.toBeInTheDocument()
+  })
+
+  it('renders the rail and no bottom bar at desktop widths', () => {
     stubMobile(false)
     renderLayout()
-    expect(screen.queryByTestId('nav-toggle')).not.toBeInTheDocument()
-    // The fixed rail is the desktop navigation.
+    // The fixed rail is the desktop navigation, byte-for-byte as before.
     expect(screen.getByTestId('rail-discover')).toBeInTheDocument()
+    expect(screen.queryByTestId('bottom-tab-bar')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('nav-toggle')).not.toBeInTheDocument()
   })
 
-  it('renders the menu toggle at mobile widths and opens the drawer with the same rail', async () => {
+  it('keeps the search full-width (form present) and the avatar menu reachable on mobile', () => {
+    stubMobile(true)
+    renderLayout()
+    // #158: the hamburger is retired; the header is search + essentials.
+    expect(screen.queryByTestId('nav-toggle')).not.toBeInTheDocument()
+    // The pill search keeps its #117 testids (full width at ≤768px via the
+    // .content-search max-width: none rule in index.css)…
+    const form = screen.getByTestId('global-search-form')
+    expect(form).toBeInTheDocument()
+    expect(screen.getByTestId('global-search')).toBeInTheDocument()
+    // …and the avatar menu stays reachable.
+    expect(screen.getByTestId('user-menu')).toBeInTheDocument()
+  })
+
+  it('marks the active tab from sectionForPath and navigates on tab click', async () => {
     stubMobile(true)
     const user = userEvent.setup()
-    renderLayout()
-    const toggle = screen.getByTestId('nav-toggle')
-    expect(toggle).toHaveAttribute('aria-label', 'Menu')
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    // The fixed rail is hidden from the mobile shell.
-    expect(screen.queryByTestId('rail-discover')).not.toBeInTheDocument()
+    const probe = renderLayoutWithLocationProbe('/movies')
+    expect(screen.getByTestId('tabbar-tab-movie')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('tabbar-tab-discover')).not.toHaveAttribute('aria-current')
 
-    await user.click(toggle)
+    await user.click(screen.getByTestId('tabbar-tab-discover'))
 
-    const drawer = screen.getByTestId('nav-drawer')
-    expect(drawer).toBeInTheDocument()
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    // The drawer holds the SAME Sidebar component: every section keeps its
-    // rail-* testid, and the top-level kind rows are always visible (#148).
-    for (const id of RAIL_IDS) {
-      expect(drawer).toContainElement(screen.getByTestId(`rail-${id}`))
+    // Read the getter AFTER the navigation: it reflects the settled route,
+    // and the active tab follows sectionForPath (not click order).
+    expect(probe.observedLocation).toBe('/discover')
+    expect(screen.getByTestId('tabbar-tab-discover')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTestId('tabbar-tab-movie')).not.toHaveAttribute('aria-current')
+  })
+
+  it('every primary tab navigates to its section route', async () => {
+    stubMobile(true)
+    const user = userEvent.setup()
+    const probe = renderLayoutWithLocationProbe('/library')
+    const targets: Array<[string, string]> = [
+      ['discover', '/discover'],
+      ['movie', '/movies'],
+      ['tv', '/tv'],
+      ['music', '/music'],
+      ['book', '/books'],
+    ]
+    for (const [id, to] of targets) {
+      await user.click(screen.getByTestId(`tabbar-tab-${id}`))
+      expect(probe.observedLocation).toBe(to)
     }
-    expect(screen.getByTestId('rail-movie')).toBeInTheDocument()
   })
 
-  it('moves focus into the drawer on open and back to the toggle on close', async () => {
+  it('the more button opens a panel listing all 9 sections', async () => {
     stubMobile(true)
     const user = userEvent.setup()
     renderLayout()
-    const toggle = screen.getByTestId('nav-toggle')
-    await user.click(toggle)
-    const drawer = screen.getByTestId('nav-drawer')
-    expect(drawer.contains(document.activeElement as HTMLElement)).toBe(true)
+    const more = screen.getByTestId('tabbar-more')
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(more)
+
+    const panel = screen.getByTestId('tabbar-panel')
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    // All nine top-level sections (incl. the non-primary Activity,
+    // Calendar, Settings, System) stay reachable from the panel.
+    for (const id of RAIL_IDS) {
+      expect(panel).toContainElement(screen.getByTestId(`tabbar-panel-item-${id}`))
+    }
+  })
+
+  it('clicking a panel item navigates AND closes the panel', async () => {
+    stubMobile(true)
+    const user = userEvent.setup()
+    const probe = renderLayoutWithLocationProbe('/movies')
+    await user.click(screen.getByTestId('tabbar-more'))
+    expect(screen.getByTestId('tabbar-panel')).toBeInTheDocument()
+
+    await user.click(screen.getByTestId('tabbar-panel-item-activity'))
+
+    expect(screen.queryByTestId('tabbar-panel')).not.toBeInTheDocument()
+    expect(probe.observedLocation).toBe('/activity/queue')
+    expect(screen.getByTestId('tabbar-more')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('moves focus into the panel on open and back to the more button on close', async () => {
+    stubMobile(true)
+    const user = userEvent.setup()
+    renderLayout()
+    const more = screen.getByTestId('tabbar-more')
+    await user.click(more)
+    const panel = screen.getByTestId('tabbar-panel')
+    expect(panel.contains(document.activeElement as HTMLElement)).toBe(true)
 
     await user.keyboard('{Escape}')
-    expect(screen.queryByTestId('nav-drawer')).not.toBeInTheDocument()
-    expect(toggle).toHaveFocus()
+    expect(screen.queryByTestId('tabbar-panel')).not.toBeInTheDocument()
+    expect(more).toHaveFocus()
   })
 
-  it('renders a close button that closes the drawer (and restores focus)', async () => {
+  it('renders a close control that closes the panel (and restores focus)', async () => {
     stubMobile(true)
     const user = userEvent.setup()
     renderLayout()
-    const toggle = screen.getByTestId('nav-toggle')
-    await user.click(toggle)
+    await user.click(screen.getByTestId('tabbar-more'))
 
-    const close = screen.getByTestId('nav-drawer-close')
+    const close = screen.getByTestId('tabbar-panel-close')
     expect(close).toHaveAttribute('aria-label', 'Close menu')
-    expect(screen.getByTestId('nav-drawer')).toContainElement(close)
+    expect(screen.getByTestId('tabbar-panel')).toContainElement(close)
 
     await user.click(close)
-    expect(screen.queryByTestId('nav-drawer')).not.toBeInTheDocument()
-    expect(toggle).toHaveFocus()
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('tabbar-panel')).not.toBeInTheDocument()
+    expect(screen.getByTestId('tabbar-more')).toHaveFocus()
+    expect(screen.getByTestId('tabbar-more')).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('closes on Escape', async () => {
     stubMobile(true)
     const user = userEvent.setup()
     renderLayout()
-    await user.click(screen.getByTestId('nav-toggle'))
-    expect(screen.getByTestId('nav-drawer')).toBeInTheDocument()
+    await user.click(screen.getByTestId('tabbar-more'))
+    expect(screen.getByTestId('tabbar-panel')).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    expect(screen.queryByTestId('nav-drawer')).not.toBeInTheDocument()
-    expect(screen.getByTestId('nav-toggle')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByTestId('tabbar-panel')).not.toBeInTheDocument()
+    expect(screen.getByTestId('tabbar-more')).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('closes on a backdrop click, but not on a click inside the drawer', async () => {
+  it('closes on an outside click, but not on a click inside the panel', async () => {
     stubMobile(true)
     renderLayout()
     await act(async () => {
-      screen.getByTestId('nav-toggle').click()
+      screen.getByTestId('tabbar-more').click()
     })
-    const overlay = screen.getByTestId('nav-drawer-overlay')
-    const drawer = screen.getByTestId('nav-drawer')
+    const panel = screen.getByTestId('tabbar-panel')
 
-    // A click landing inside the drawer must NOT close it.
+    // A pointer-down landing inside the bar/panel must NOT close it.
     act(() => {
-      drawer.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      panel.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     })
-    expect(screen.getByTestId('nav-drawer')).toBeInTheDocument()
+    expect(screen.getByTestId('tabbar-panel')).toBeInTheDocument()
 
-    // A click on the bare backdrop closes it.
+    // A pointer-down outside the bar closes it.
     act(() => {
-      overlay.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     })
-    expect(screen.queryByTestId('nav-drawer')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('tabbar-panel')).not.toBeInTheDocument()
   })
 
-  it('closes when a nav item is selected (and navigates)', async () => {
-    stubMobile(true)
-    const user = userEvent.setup()
-    const probe = renderLayoutWithLocationProbe('/movies')
-    await user.click(screen.getByTestId('nav-toggle'))
-    expect(screen.getByTestId('nav-drawer')).toBeInTheDocument()
-    await user.click(screen.getByTestId('rail-discover'))
-    expect(screen.queryByTestId('nav-drawer')).not.toBeInTheDocument()
-    // Read the getter AFTER the navigation: it reflects the settled route.
-    expect(probe.observedLocation).toBe('/discover')
-  })
-
-  it('locks body scroll while open and restores it on close', async () => {
+  it('locks body scroll while the panel is open and restores it on close', async () => {
     stubMobile(true)
     const user = userEvent.setup()
     renderLayout()
     expect(document.body.style.overflow).toBe('')
-    await user.click(screen.getByTestId('nav-toggle'))
+    await user.click(screen.getByTestId('tabbar-more'))
     expect(document.body.style.overflow).toBe('hidden')
     await user.keyboard('{Escape}')
     expect(document.body.style.overflow).toBe('')
-  })
-
-  it('health badge still renders on the System item inside the drawer', async () => {
-    stubMobile(true)
-    vi.mocked(client.getSystemHealth).mockResolvedValue({
-      checks: [],
-      ok: 1,
-      warning: 2,
-      error: 1,
-    })
-    renderLayout()
-    await act(async () => {
-      screen.getByTestId('nav-toggle').click()
-    })
-    const badge = await screen.findByTestId('rail-system-badge')
-    expect(badge).toHaveTextContent('3')
   })
 })
