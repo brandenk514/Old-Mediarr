@@ -17,9 +17,17 @@
 // initials placeholder when the image is absent or fails; the backdrop falls
 // back to the themed gradient (same box, no layout shift) when the URL is
 // empty or the image fails.
+//
+// Mobile (issue #158): at `useMediaQuery('(max-width: 768px)')` the hero
+// stacks (poster above the title column) and the info panel LEAVES the hero
+// — it renders below the kind body sections (after `children`, full-width)
+// instead of inside the hero row. Desktop (>768) is exactly the hero row as
+// before. The DOM-order change is deliberate: it keeps the panel placement
+// mechanically checkable in the tests.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { posterText } from '../../components/poster'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { Badge, Toolbar } from '../../components/ui'
 import type { ReactNode } from 'react'
 
@@ -97,7 +105,8 @@ export interface DetailShellProps {
   meta?: ReactNode
   /** Right-side bordered info panel in the hero body (ratings row +
    * per-kind metadata rows). Omitted when null/undefined (music/books
-   * don't build one). */
+   * don't build one). At the 768px tier (issue #158) the shell renders
+   * it BELOW the kind body sections instead of inside the hero. */
   infoPanel?: ReactNode
   /** Kind body sections (TV seasons, albums, books accordion, files…). */
   children: ReactNode
@@ -178,6 +187,10 @@ export function DetailShell({
   infoPanel,
   children,
 }: DetailShellProps) {
+  // Mobile predicate (issue #158): at the 768 tier the info panel drops
+  // below the kind body sections instead of sitting in the hero row. Hook
+  // call stays before the loading early-return so hook order is stable.
+  const isMobile = useMediaQuery('(max-width: 768px)')
   if (loading) {
     if (error) {
       return (
@@ -265,7 +278,9 @@ export function DetailShell({
             </div>
             {meta}
           </div>
-          {infoPanel != null && infoPanel !== '' && (
+          {/* Desktop (>768): the panel closes the hero row. At the 768 tier
+              it is rendered below the body sections instead (see below). */}
+          {!isMobile && infoPanel != null && infoPanel !== '' && (
             <div className="detail-hero-panel" data-testid="detail-hero-panel">
               {infoPanel}
             </div>
@@ -274,6 +289,14 @@ export function DetailShell({
       </div>
 
       {children}
+
+      {/* Mobile (≤768, issue #158): the metadata card drops below the kind
+          body sections — full-width, after {children} in the DOM. */}
+      {isMobile && infoPanel != null && infoPanel !== '' && (
+        <div className="detail-hero-panel detail-panel-below" data-testid="detail-hero-panel">
+          {infoPanel}
+        </div>
+      )}
     </div>
   )
 }

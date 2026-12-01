@@ -2363,6 +2363,13 @@ button.danger:hover {
   font-size: 0.78rem;
 }
 
+/* Mobile (issue #158): the panel renders below the kind body sections
+   (outside the hero) — full-width with page-level spacing. */
+.detail-panel-below {
+  margin-top: 1rem;
+  margin-bottom: 1rem;
+}
+
 .detail-panel-ratings {
   display: flex;
   flex-wrap: wrap;
@@ -3772,18 +3779,19 @@ button.danger:hover {
     overflow-x: auto;
   }
 
-  /* The detail/calendar toolbar's button row (fixed-min-width buttons)
-     scrolls horizontally inside the page rather than widening it — same
-     allowance as tables. No effect on desktop (≥769px). */
+  /* The detail + list-page toolbars' button row (fixed-min-width buttons)
+     scrolls horizontally inside the page rather than wrapping or widening
+     it — nowrap so the overflow actually scrolls. Same allowance as tables.
+     No effect on desktop (≥769px). (#158) */
   .toolbar {
     overflow-x: auto;
+    flex-wrap: nowrap;
   }
-}
 
-/* ---- ≤480px: small phones (375px) ---- */
-
-@media (max-width: 480px) {
-  /* The detail hero stacks: poster above the metadata, panel below. */
+  /* #158: the detail hero stacks at the 768 tier (the rule set used to
+     trigger at 480 only): poster above the title column. The info panel is
+     out of the hero at this tier (DetailShell renders it below the body
+     sections) — width 100% covers the below placement. */
   .detail-hero-body {
     flex-direction: column;
     padding: 2.25rem 1rem 0.9rem;
@@ -3796,6 +3804,26 @@ button.danger:hover {
   }
   .detail-hero-panel {
     width: 100%;
+  }
+
+  /* #158: the TV season accordions stack — each episode row collapses to a
+     single column (S#E# / title / monitor toggle) at phone widths. */
+  .seasons .lt-row {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+  .seasons .lt-row .lt-name {
+    white-space: normal;
+  }
+}
+
+/* ---- ≤480px: small phones (375px) ---- */
+
+@media (max-width: 480px) {
+  /* #158: the poster-grid A–Z jump bar hides on small phones (a fixed
+     right-edge overlay; the indexers' A–Z .idx-az keeps its own rules). */
+  .az-jump:not(.idx-az) {
+    display: none;
   }
 }
 
