@@ -260,6 +260,27 @@ milestone)_`) so a notes pass can catch it.
 Semver (`MAJOR.MINOR.PATCH`), tag = version with `v` prefix. Minor bump per
 milestone; patch for fixes between milestones.
 
+## v0.5.0 (planned — notes skeleton)
+
+**Seerr-style UI & UX parity (epic #146).** In-flight milestone; the run-log
+row below is filled in by the release process at tag time. The notes
+generated at release come from commit subjects (`scripts/release-notes.sh`)
+— the list below is the skeleton for that pass, not the generated notes.
+
+- #147 — Seerr theme tokens & palette (v0.5.0 UI foundation)
+- #148 — App shell: Seerr sidebar + content header (nav IA restructure)
+- #149 — Backend artwork API: poster + backdrop URL fields
+- #150 — Per-kind pages as Seerr poster grids (Movies/Series/Music/Books)
+- #151 — Discover: cinematic dashboard rows (absorbs Dashboard)
+- #152 — Detail pages: cinematic Seerr hero
+- #153 — Activity: Seerr Requests-style tabs (Queue/History/Blocklist)
+- #154 — Settings + System tab row, Indexers tab, Calendar restyle
+- #155 — Login: cinematic Seerr backdrop
+- #157 — TV detail metadata enrichment API (overview / genres / scores /
+  crew / cast / network / first air)
+- #158 — Responsive follow-through: new v0.5.0 surfaces at 375/768
+- #156 — v0.5.0 e2e migration + docs
+
 ## Run log
 
 | Tag | Date | Dry run | Real run | Result |
