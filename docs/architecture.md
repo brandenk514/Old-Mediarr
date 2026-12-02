@@ -3,11 +3,29 @@
 > This document is the **as-built** architecture overview, carried past M2:
 > it reflects the five-app parity work (P1–P7), the Books metadata module,
 > the v0.3.0 containerized UI (built UI shipped in the image and served
-> same-origin, #86/#87/#88), and the v0.4.0 unified app shell
-> (#115–#123, #126, #139). For the original design intent and milestone
-> history, read [`docs/PLAN.md`](PLAN.md); for the full environment-variable
-> reference, [`docs/config.md`](config.md); for the wire-format contract,
-> [`docs/openapi.md`](openapi.md).
+> same-origin, #86/#87/#88), the v0.4.0 unified app shell
+> (#115–#123, #126, #139), and the v0.5.0 Seerr-style restyle (UI
+> foundation + Seerr source palette #147, the Seerr-shaped shell #148, the
+> artwork API #149/#155, the unified Discover rebuild #151, the detail hero
+> #152, the Activity surface #153, the Settings/System tab rows #154, and
+> the responsive bottom tab bar #158). For the original design intent and
+> milestone history, read [`docs/PLAN.md`](PLAN.md); for the full
+> environment-variable reference, [`docs/config.md`](config.md); for the
+> wire-format contract, [`docs/openapi.md`](openapi.md); for the UI's visual
+> contract, [`docs/design-system.md`](design-system.md).
+>
+> **UI reference (v0.5.0).** The v0.5.0 UI/UX direction is a deliberate
+> restyle toward the **Seerr** information architecture and visual language.
+> The design reference is the read-only fork
+> [`brandenk514/seerr`](https://github.com/brandenk514/seerr) @
+> `9399fe5a25df009340f7b2d74a5e66029d138eb8` (upstream `seerr-team/seerr`,
+> MIT (c) 2020 sct). Values and patterns ported from it (the token palette,
+> the sidebar + content-header shape, the tab rows, the bottom tab bar, the
+> detail hero scrim, the image-proxy semantics) are **data and translated
+> implementations**, never copied code — each ported site carries its own
+> attribution, and the ported Go/TS diverge from the fork wherever Mediarr's
+> stack requires it (the deviations are recorded at their sites: §3 `ui/`
+> for the UI ports, §4 for the artwork API).
 
 ## 1. System overview
 
@@ -126,43 +144,68 @@ There are no background workers in the as-built system beyond one periodic loop
 ### `ui/`
 
 The Vite/React/TypeScript SPA (vitest unit tests; Playwright browser e2e in
-`ui/e2e/`). As-built for the v0.4.0 unified shell:
+`ui/e2e/`, 25 specs). As-built for the v0.5.0 Seerr-style shell:
 
 - **Single source of truth for the shell.** `src/nav.ts` holds every route
-  path (`PATHS`) and the eight sidebar sections (`SECTIONS`): Dashboard,
-  Discover, Library, Calendar, Activity, Indexers, Settings, System. The
-  sidebar rail (`src/pages/Layout.tsx`) and the route tree (`src/App.tsx`)
-  both derive from it, so rail and routes cannot drift (#116).
-- **Routing model.** `/` is a redirect to the unified cross-kind
-  **Discover** page (`/discover`) — the default landing (supersedes the
-  pre-v0.4.0 Movies-list landing, #118). **Library** is the unified
-  cross-kind grid at `/library`; kind is a facet, not a switch — the
-  Library section's four kind rows deep-link the grid to
-  `/library?kind=tv|movie|music|book` (#119). The per-kind list pages
-  (`/tv`, `/movies`, `/music`, `/books`) and all deep pages (`/movies/add`,
-  `/tv/:id`, `/music/:id`, `/books/:id`, collections/discover/calendar,
-  unmapped files, bookshelves/series) stay fully routed, reachable by direct
-  URL and via the rail sub-links. Activity routes live at
-  `/activity/{queue,history,blocklist}` (with the legacy `/queue` alias),
-  Wanted at `/wanted/{missing,cutoff}`, the Indexers hub at `/indexers`
-  (with `/search` = manual release search, `/history` = search history,
-  `/indexers/stats`), and Settings/System under `/settings/:section` and
-  `/system/:page` (both no-section roots redirect to their default
-  sub-page).
-- **Global search (#117).** The top-bar search is cross-kind and
-  deep-linkable: it navigates to `/search/all?q=…`, a first-class results
-  route that fans out client-side to the four per-kind search endpoints and
-  renders one unified grid with per-kind badges. It is distinct from
-  `/search` (the Indexers manual release-search page).
-- **Unified media detail + integrated add flows (#120).** The four detail
-  pages share one detail shell (header, badges, toolbar, files), and the
-  per-kind add flows are integrated into the detail toolbars (Add Episode on
-  the series page, Add Release on the artist page, Add Edition on the author
+  path (`PATHS`) and the nine sidebar sections (`SECTIONS`): Discover,
+  Movies, Series, Music, Books, Activity, Calendar, Settings, System
+  (#148). The sidebar rail (`src/pages/Layout.tsx`), the mobile bottom tab
+  bar (`src/components/bottom-tab-bar.tsx`, #158), and the route tree
+  (`src/App.tsx`) all derive from it, so rail, tab bar, and routes cannot
+  drift (#116, #148, #158).
+- **Routing model.** `/` and the retired `/dashboard` route both redirect
+  to the unified cross-kind **Discover** page (`/discover`) — the default
+  landing (#118; rebuilt in #151 as the Seerr-style row layout that
+  absorbs the old Dashboard's KPI strip and activity feeds). The per-kind
+  list pages (`/movies`, `/tv`, `/music`, `/books`) and all deep pages
+  (`/movies/add`, `/tv/add`, `/tv/import`, `/movies/collections`,
+  `/movies/discover`, `/movies/calendar`, the per-kind unmapped-files
+  pages, bookshelves/series, `/tv/:id`, `/movies/:id`, `/music/:id`,
+  `/books/:id`, `/books/series/:id`) stay fully routed, reachable by direct
+  URL and via the rail sub-links (`rail-sub-*`). The nine sections own
+  their kinds' first-class pages as sub-links (add/import per kind, the
+  Queue/History/Blocklist trio under Activity, the books
+  Unmapped/Bookshelves/Series trio, and Indexers parked under Settings
+  with its Search/History/Stats trio — the #148 interim; #154 folds the
+  hub routes into the tabbed `IndexerSettingsShell`). Activity routes live
+  at `/activity/{queue,history,blocklist}` (with the legacy `/queue`
+  alias) as one tabbed Activity surface whose tabs sync with their routes
+  (#153), Wanted at `/wanted/{missing,cutoff}`, and Settings/System under
+  `/settings/:section` and `/system/:page` (both no-section roots redirect
+  to their default sub-page; #154 makes them tab rows with a select
+  fallback below the sm breakpoint). The cross-kind Library grid
+  (`/library`, #119) stays fully routed — kind remains a facet — although
+  the v0.5.0 rail no longer carries a Library row.
+- **Global search (#117).** The content-header search pill is cross-kind
+  and deep-linkable: Enter submits to `/search/all?q=…`, a first-class
+  results route that fans out client-side to the four per-kind search
+  endpoints and renders one unified grid with per-kind badges; there is no
+  dropdown. It is distinct from `/search` (the Indexers manual
+  release-search page).
+- **Unified media detail + integrated add flows (#120, #152).** The four
+  detail pages share one detail shell with the cinematic hero (backdrop
+  under the `--color-detail-hero-scrim` gradient, #152), and the per-kind
+  add flows are integrated into the detail toolbars (Add Episode on the
+  series page, Add Release on the artist page, Add edition on the author
   page) alongside the standalone add pages.
-- **Responsive (#123).** The shell is responsive down to phone widths: a
-  fixed overlay nav drawer reuses the same rail (identical `rail-*`
-  selectors), and the detail toolbar scrolls on narrow screens instead of
-  widening the page.
+- **Artwork pipeline (#149, #155).** Every `<img>` is fetched
+  same-origin through the image-proxy route
+  (`GET /api/v1/images/{type}/{size}/{path...}`): the UI maps the persisted
+  upstream TMDB URLs (`PosterURL`/`BackdropURL` fields and the pre-auth
+  login-backdrops list from `GET /api/v1/backdrops`) onto proxy URLs in
+  `src/lib/image-proxy.ts` (`toProxyUrl`) and never points at
+  `image.tmdb.org` directly — the #86 same-origin decision applied to
+  artwork. The owner-approved deviations from the Seerr image proxy are
+  recorded in §4.
+- **Responsive (#123, #158).** The shell is responsive down to phone
+  widths: below 769px the rail is swapped for a fixed **bottom tab bar** —
+  the five primary content-kind tabs (Discover, Movies, Series, Music,
+  Books, in `SECTIONS` order) plus a More toggle that opens a panel above
+  the row listing all nine sections (the Seerr `MobileMenu` pattern,
+  translated into Mediarr's token idiom, #158); the content header
+  persists. At the 768px tier the tabbed surfaces' `TabRow` is the
+  horizontal scroll container (the Activity tabs scroll instead of
+  wrapping, #158).
 - **UTC anchoring (#139).** Calendar windows and queue/episode status
   derivations are anchored to the UTC date so a day's releases and statuses
   do not shift with the browser's local timezone.
@@ -184,7 +227,47 @@ GET  /healthz                    liveness (no dependencies)
 GET  /readyz                     readiness (Postgres + Redis ping)
 GET  /version                    build info JSON
 POST /api/v1/auth/login          login; mints the admin on first boot
+GET  /api/v1/images/{type}/{size}/{path...}
+                                  same-origin image proxy (issue #149);
+                                  public by design — #155's login backdrop
+                                  consumes it pre-auth, and its safety comes
+                                  from the upstream-host allowlist, the
+                                  segment whitelist, the per-host rate limit,
+                                  and the cache cap, not from auth (the
+                                  translated Seerr image proxy; see the
+                                  deviation note below)
+GET  /api/v1/backdrops           login-page backdrop list (issue #155):
+                                  up to 10 persisted, non-empty upstream
+                                  TMDB backdrop URLs, public pre-auth,
+                                  always 200 (an empty list is a valid
+                                  answer)
 ```
+
+**Artwork API — owner-approved deviations from the Seerr fork (recorded
+decision, issue #149/#155).** Mediarr's image proxy is a *translated* port
+of the Seerr proxy (`seerr/src/proxies/imageProxy`), not a copy, and the
+owner approved these divergences at their sites:
+
+- **Route shape.** The fork serves `GET /api/images/{type}/{size}/{path}`
+  with no `/api/v1` prefix; here it is `GET
+  /api/v1/images/{type}/{size}/{path...}` under the versioned API root, so
+  it appears in the OpenAPI contract like every other route.
+- **Public by default, auth is not the control.** The fork gates the proxy
+  with its own session; here the route is registered public (like
+  `/version`) because the login backdrop (#155) fetches pre-auth. The
+  upstream-host allowlist (TMDB image hosts only), the segment whitelist,
+  the per-host rate limit, and the disk-cache cap are the actual
+  protections — recorded at `internal/api/images.go` (`SetImages`) and in
+  the fork-translated `internal/services/imageproxy`.
+- **Fields.** The `PosterURL`/`BackdropURL` fields persisted by the
+  metadata modules keep upstream TMDB URLs (the fork does the same); the
+  UI's `ui/src/lib/image-proxy.ts` rewrites them onto the same-origin
+  proxy before any `<img>` renders, so the browser never crosses origins
+  for artwork — the #86 same-origin decision applied to artwork.
+- **Login backdrops are a Mediarr addition.** The fork has no
+  pre-auth backdrop endpoint; `GET /api/v1/backdrops` (capped at
+  `maxLoginBackdrops = 10`, always 200) is new for the login page's
+  rotating backdrop (#155).
 
 Auth-gated routes (all `Authorization: Bearer <token>`; the WebSocket may also
 take `?token=` because browsers cannot set headers on the WS handshake):
@@ -594,10 +677,10 @@ Scoped per PLAN §5 — Redis is never the source of truth:
     loaded into the daemon), serves it on an isolated ephemeral compose stack
     (`deploy/compose.ci.yml`, project `mediarr-ci`), seeds the first-boot
     admin, runs the served-UI probes, then the Playwright browser subset
-    (`ui/e2e/container-ui.spec.ts`: real login form → dashboard renders →
-    each per-kind page loads without unhandled JS errors). The full 23-spec
-    suite in `ui/e2e/` is the local bar: `cd ui && npm run e2e` against the
-    compose dev stack (`deploy/compose.dev.yml` + Vite).
+    (`ui/e2e/container-ui.spec.ts`: real login form → Discover landing
+    renders → each per-kind page loads without unhandled JS errors). The
+    full 25-spec suite in `ui/e2e/` is the local bar: `cd ui && npm run e2e`
+    against the compose dev stack (`deploy/compose.dev.yml`).
   - `release-notes` (tag pushes only) — `scripts/release-notes.sh` renders
     notes from the issues referenced by the tag's commits and creates the
     GitHub release (`gh release create`).
